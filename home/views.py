@@ -4,18 +4,21 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Avg, Count, Q, Subquery
+from django.db.models import Avg, Count, F, Max, OuterRef, Q, Subquery
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from core.models import (
-    EmployerProfile, Job, JobApplication, JobSkill, Review, Skill, User, WorkerProfile, WorkerSkill,
+    EmployerProfile, Job, JobApplication, JobSkill, Message, PortfolioItem, Review, Skill, User, UserPhoto,
+    WorkerProfile, WorkerSkill,
 )
 
 from .forms import (
-    AccountForm, EmployerProfileForm, JobForm, ReviewForm, WorkerProfileForm,
+    AccountForm, ApplicationForm, EmployerProfileForm, JobForm, MessageForm, PortfolioItemForm, ReviewForm,
+    WorkerProfileForm,
 )
 
 
@@ -79,6 +82,17 @@ def _sync_job_skills(job, chosen):
             JobSkill.objects.create(job=job, skill=skill)
 
 
+def _skills_from_job_form(form):
+    """Ticked skills + any brand-new skills typed in the 'add your own' box."""
+    chosen = list(form.cleaned_data['skills'])
+    for name in form.cleaned_data.get('new_skills', []):
+        skill = (Skill.objects.filter(skill_name__iexact=name).first()
+                 or Skill.objects.create(skill_name=name))
+        if skill not in chosen:
+            chosen.append(skill)
+    return chosen
+
+
 def _own_job_or_404(request, job_id):
     profile, _ = EmployerProfile.objects.get_or_create(employer=request.user)
     return profile, get_object_or_404(Job, pk=job_id, employer=profile)
@@ -138,14 +152,19 @@ def apply_view(request, job_id):
         return redirect_to
     job = get_object_or_404(Job, pk=job_id, status=Job.Status.OPEN)
     profile, _ = WorkerProfile.objects.get_or_create(worker=request.user)
-    application, created = JobApplication.objects.get_or_create(job=job, worker=profile)
+    msg = request.POST.get('message', '').strip()
+    application, created = JobApplication.objects.get_or_create(
+        job=job, worker=profile, defaults={'message': msg or None}
+    )
     if created:
         messages.success(request, f'Application sent for "{job.title}".')
     elif application.status == JobApplication.Status.WITHDRAWN:
         # worker cancelled earlier and now changed their mind
         application.status = JobApplication.Status.PENDING
         application.applied_at = timezone.now()
-        application.save(update_fields=['status', 'applied_at'])
+        if msg:
+            application.message = msg
+        application.save(update_fields=['status', 'applied_at', 'message'])
         messages.success(request, f'Application re-sent for "{job.title}".')
     else:
         messages.info(request, 'You already applied to this job.')
@@ -155,6 +174,30 @@ def apply_view(request, job_id):
             next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(next_url)
     return redirect('home:home')
+
+
+@login_required
+def job_detail_view(request, job_id):
+    """Full job details page with employer info and application form."""
+    job = get_object_or_404(
+        Job.objects.select_related('employer__employer').prefetch_related('skills'),
+        pk=job_id,
+    )
+    application = None
+    app_form = None
+    if not request.user.is_employer and request.user.role != User.Role.ADMIN:
+        profile, _ = WorkerProfile.objects.get_or_create(worker=request.user)
+        application = JobApplication.objects.filter(job=job, worker=profile).first()
+        if not application or application.status == JobApplication.Status.WITHDRAWN:
+            app_form = ApplicationForm()
+    return render(request, 'home/job_detail.html', {
+        'initial': _initial(request.user),
+        'job': job,
+        'skills': list(job.skills.all()),
+        'application': application,
+        'app_form': app_form,
+        'app_count': job.applications.exclude(status=JobApplication.Status.WITHDRAWN).count(),
+    })
 
 
 @login_required
@@ -319,11 +362,11 @@ def post_job_view(request):
     profile, _ = EmployerProfile.objects.get_or_create(employer=request.user)
     form = JobForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        job = form.save(commit=False)
-        job.employer = profile
-        job.save()
-        for skill in form.cleaned_data['skills']:      # JOB_SKILLS rows
-            JobSkill.objects.create(job=job, skill=skill)
+        with transaction.atomic():
+            job = form.save(commit=False)
+            job.employer = profile
+            job.save()
+            _sync_job_skills(job, _skills_from_job_form(form))      # JOB_SKILLS rows
         messages.success(request, f'"{job.title}" is now live.')
         return redirect('home:employer')
     return render(request, 'home/post_job.html', {'form': form, 'initial': _initial(request.user)})
@@ -378,7 +421,7 @@ def edit_job_view(request, job_id):
         with transaction.atomic():
             job = form.save(commit=False)
             job.save()
-            _sync_job_skills(job, form.cleaned_data['skills'])
+            _sync_job_skills(job, _skills_from_job_form(form))
         messages.success(request, f'"{job.title}" was updated.')
         return redirect('home:my_jobs')
     return render(request, 'home/edit_job.html', {
@@ -558,15 +601,77 @@ def profile_view(request):
         ]
     completion = round(100 * sum(done for _, done in checklist) / len(checklist))
 
+    portfolio_items = []
+    portfolio_form = None
+    if not user.is_employer:
+        portfolio_items = list(profile.portfolio_items.order_by('-completed_on', '-portfolio_id'))
+        portfolio_form = PortfolioItemForm()
+
     return render(request, 'home/profile.html', {
         'initial': _initial(user),
         'profile': profile,
         'account_form': account_form,
         'profile_form': profile_form,
+        'portfolio_items': portfolio_items,
+        'portfolio_form': portfolio_form,
         'stats': stats,
         'checklist': checklist,
         'completion': completion,
         'trust_percent': int(profile.trust_score / 5 * 100),
+    })
+
+
+@login_required
+@require_POST
+def add_portfolio_view(request):
+    if (redirect_to := _role_guard(request, 'worker')):
+        return redirect_to
+    profile, _ = WorkerProfile.objects.get_or_create(worker=request.user)
+    form = PortfolioItemForm(request.POST)
+    if form.is_valid():
+        item = form.save(commit=False)
+        item.worker = profile
+        item.save()
+        messages.success(request, f'Added "{item.title}" to your portfolio.')
+    else:
+        messages.error(request, 'Please check the portfolio item fields and try again.')
+    return redirect('home:profile')
+
+
+@login_required
+@require_POST
+def delete_portfolio_view(request, item_id):
+    if (redirect_to := _role_guard(request, 'worker')):
+        return redirect_to
+    profile, _ = WorkerProfile.objects.get_or_create(worker=request.user)
+    item = get_object_or_404(PortfolioItem, pk=item_id, worker=profile)
+    item.delete()
+    messages.info(request, 'Portfolio item removed.')
+    return redirect('home:profile')
+
+
+@login_required
+def worker_detail_view(request, worker_id):
+    """Public worker profile view (skills, portfolio, trust score & reviews)."""
+    worker_profile = get_object_or_404(
+        WorkerProfile.objects.select_related('worker').prefetch_related('worker_skills__skill'),
+        pk=worker_id,
+    )
+    portfolio_items = list(worker_profile.portfolio_items.order_by('-completed_on', '-portfolio_id'))
+    reviews = list(
+        Review.objects.filter(reviewee=worker_profile.worker)
+        .select_related('job', 'reviewer')
+        .order_by('-created_at')
+    )
+    completed_jobs = worker_profile.assigned_jobs.filter(status=Job.Status.COMPLETED).count()
+    return render(request, 'home/worker_detail.html', {
+        'initial': _initial(request.user),
+        'worker_profile': worker_profile,
+        'worker_user': worker_profile.worker,
+        'portfolio_items': portfolio_items,
+        'reviews': reviews,
+        'completed_jobs': completed_jobs,
+        'trust_percent': int(worker_profile.trust_score / 5 * 100),
     })
 
 
@@ -728,6 +833,7 @@ def admin_listings_view(request):
     counts = dict(Job.objects.values_list('status').annotate(n=Count('job_id')).order_by())
     chips = [('', 'All', sum(counts.values()))] + [
         (value, label, counts.get(value, 0)) for value, label in Job.Status.choices]
+    print(_pretty_sql(jobs)) 
     return render(request, 'home/admin_listings.html', {
         'initial': _initial(request.user),
         'jobs': _attach_application_counts(list(jobs[:200])),
@@ -753,6 +859,7 @@ def admin_engagement_view(request):
 
     jobs = with_applicants if show == 'applied' else no_applicants
     jobs = jobs.select_related('employer__employer').order_by('-posted_at')
+    print(_pretty_sql(jobs)) 
     return render(request, 'home/admin_engagement.html', {
         'initial': _initial(request.user),
         'jobs': _attach_application_counts(list(jobs[:200])),
@@ -761,3 +868,180 @@ def admin_engagement_view(request):
         'n_none': no_applicants.count(),
         'sql': _pretty_sql(jobs),
     })
+
+
+# ---------------------------------------------------------------------------
+# messages: chat between employer and worker (one thread per application)
+# ---------------------------------------------------------------------------
+CHAT_PAGE_SIZE = 200
+
+
+def _chat_context(request, application_id):
+    """Load the application and make sure the user is the worker or the employer on it."""
+    application = get_object_or_404(
+        JobApplication.objects.select_related('job__employer__employer', 'worker__worker'),
+        pk=application_id)
+    is_worker = application.worker_id == request.user.pk
+    is_employer = application.job.employer_id == request.user.pk
+    if not (is_worker or is_employer):
+        raise Http404()
+    other = application.job.employer.employer if is_worker else application.worker.worker
+    A, S = JobApplication.Status, Job.Status
+    can_send = (application.status in (A.PENDING, A.ACCEPTED)
+                and application.job.status in (S.OPEN, S.ASSIGNED, S.IN_PROGRESS))
+    return application, other, can_send
+
+
+def _message_json(msg, user):
+    return {
+        'id': msg.message_id,
+        'body': msg.body,
+        'mine': msg.sender_id == user.pk,
+        'time': timezone.localtime(msg.sent_at).strftime('%b %d, %I:%M %p').replace(' 0', ' '),
+    }
+
+
+def _mark_read(application, user):
+    Message.objects.filter(application=application, read_at__isnull=True).exclude(
+        sender=user).update(read_at=timezone.now())
+
+
+@login_required
+def inbox_view(request):
+    """All conversations of the signed-in worker or employer, newest first."""
+    if request.user.role == 'admin':
+        return redirect('home:admin_home')
+    if request.user.is_employer:
+        apps = JobApplication.objects.filter(job__employer_id=request.user.pk)
+    else:
+        apps = JobApplication.objects.filter(worker_id=request.user.pk)
+
+    last_body = (Message.objects.filter(application=OuterRef('pk'))
+                 .order_by('-sent_at', '-message_id').values('body')[:1])
+    apps = (apps.select_related('job__employer__employer', 'worker__worker')
+            .annotate(
+                msg_count=Count('chat_messages'),
+                unread=Count('chat_messages', filter=Q(chat_messages__read_at__isnull=True)
+                             & ~Q(chat_messages__sender=request.user)),
+                last_at=Max('chat_messages__sent_at'),
+                last_body=Subquery(last_body))
+            .filter(Q(msg_count__gt=0) | Q(status__in=[JobApplication.Status.PENDING,
+                                                       JobApplication.Status.ACCEPTED]))
+            .order_by(F('last_at').desc(nulls_last=True), '-applied_at'))
+
+    threads = []
+    for a in apps:
+        other = a.job.employer.employer if request.user.is_worker else a.worker.worker
+        threads.append({'application': a, 'other': other})
+    return render(request, 'home/inbox.html', {
+        'initial': _initial(request.user),
+        'threads': threads,
+    })
+
+
+@login_required
+def chat_view(request, application_id):
+    application, other, can_send = _chat_context(request, application_id)
+
+    if request.method == 'POST':
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        form = MessageForm(request.POST)
+        if not can_send:
+            error, status = 'This conversation is closed.', 403
+        elif not form.is_valid():
+            error, status = 'Type a message (up to 1000 characters).', 400
+        else:
+            msg = Message.objects.create(
+                application=application, sender=request.user, body=form.cleaned_data['body'])
+            if is_ajax:
+                return JsonResponse({'ok': True, 'message': _message_json(msg, request.user)})
+            return redirect('home:chat', application_id=application.pk)
+        if is_ajax:
+            return JsonResponse({'ok': False, 'error': error}, status=status)
+        messages.error(request, error)
+        return redirect('home:chat', application_id=application.pk)
+
+    _mark_read(application, request.user)
+    thread = list(application.chat_messages.select_related('sender').order_by('-sent_at', '-message_id')[:CHAT_PAGE_SIZE])
+    thread.reverse()
+    return render(request, 'home/chat.html', {
+        'initial': _initial(request.user),
+        'application': application,
+        'job': application.job,
+        'other': other,
+        'can_send': can_send,
+        'chat': [_message_json(m, request.user) for m in thread],
+        'last_id': thread[-1].message_id if thread else 0,
+    })
+
+
+@login_required
+def chat_poll_view(request, application_id):
+    """JSON: messages newer than ?after=<id>. The chat page calls this every few seconds."""
+    application, other, can_send = _chat_context(request, application_id)
+    try:
+        after = int(request.GET.get('after', 0))
+    except ValueError:
+        after = 0
+    new = list(application.chat_messages.filter(message_id__gt=after).order_by('message_id')[:CHAT_PAGE_SIZE])
+    _mark_read(application, request.user)
+    return JsonResponse({'messages': [_message_json(m, request.user) for m in new], 'can_send': can_send})
+
+
+# ---------------------------------------------------------------------------
+# profile picture
+# ---------------------------------------------------------------------------
+MAX_PHOTO_BYTES = 400 * 1024
+
+
+def _sniff_image(data):
+    """Return the image MIME type from the file's first bytes, or None if it is not JPEG/PNG/WebP."""
+    if data.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
+@login_required
+@require_POST
+def upload_photo_view(request):
+    if request.user.role == 'admin':
+        return redirect('home:admin_home')
+
+    if request.POST.get('action') == 'remove':
+        UserPhoto.objects.filter(user=request.user).delete()
+        User.objects.filter(pk=request.user.pk).update(photo_updated=None)
+        messages.info(request, 'Your profile photo was removed.')
+        return redirect('home:profile')
+
+    upload = request.FILES.get('photo')
+    if upload is None:
+        messages.error(request, 'Choose a photo first.')
+        return redirect('home:profile')
+    if upload.size > MAX_PHOTO_BYTES:
+        messages.error(request, 'That photo is too large. Use one under 400 KB.')
+        return redirect('home:profile')
+    data = upload.read()
+    kind = _sniff_image(data)
+    if kind is None:
+        messages.error(request, 'Only JPG, PNG or WebP photos are allowed.')
+        return redirect('home:profile')
+
+    with transaction.atomic():
+        UserPhoto.objects.update_or_create(user=request.user, defaults={'content_type': kind, 'data': data})
+        request.user.photo_updated = timezone.now()
+        request.user.save(update_fields=['photo_updated'])
+    messages.success(request, 'Your profile photo was updated.')
+    return redirect('home:profile')
+
+
+@login_required
+def avatar_view(request, user_id):
+    photo = get_object_or_404(UserPhoto, pk=user_id)
+    response = HttpResponse(bytes(photo.data), content_type=photo.content_type)
+    response['Cache-Control'] = 'private, max-age=86400'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response

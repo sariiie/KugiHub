@@ -2,49 +2,129 @@
 {% block title %}Dashboard | KugiHub{% endblock %}
 {% block content %}
 <div class="dashboard-shell">
-    {% include 'home/_sidebar.html' with active='dashboard' %}
+  {% include 'home/_sidebar.html' with active='dashboard' %}
 
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div><p class="kicker dashboard-kicker">{% now "l, d F Y" %}</p><h1>Hello, <strong>{{ user.first_name }}.</strong></h1><p class="dashboard-subtitle">Here are opportunities that match your skills.</p></div>
-            <a class="profile-chip" href="{% url 'home:profile' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ user.get_full_name }}</strong><small>View profile</small></span></a>
-        </header>
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">{% now "l, d F Y" %}</p>
+        <h1>Hello, <strong>{{ user.first_name }}.</strong></h1>
+        <p class="header-subtitle">Here are opportunities that match your skills.</p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:profile' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span>
+          <strong>{{ user.get_full_name }}</strong>
+          <small>View profile</small>
+        </span>
+      </a>
+    </header>
 
-        <section class="dashboard-grid" id="jobs">
-            <div class="jobs-column">
-                <div class="section-heading"><div><p class="kicker dashboard-kicker">OPPORTUNITIES</p><h2>Open jobs</h2></div></div>
-                <form method="get" class="search-bar"><span>⌕</span><input type="search" name="q" value="{{ q }}" placeholder="Search by job, skill, or location" aria-label="Search jobs"></form>
-
-                {% for card in job_cards %}
-                <article class="job-card{% if card.matched %} job-card-featured{% endif %}">
-                    <div class="job-card-top"><span class="job-tag{% if not card.matched %} job-tag-quiet{% endif %}">{% if card.matched %}MATCHED FOR YOU{% else %}NEW LISTING{% endif %}</span><span class="job-time">Posted {{ card.job.posted_at|timesince }} ago</span></div>
-                    <h3>{{ card.job.title }}</h3>
-                    <p class="job-client">{{ card.job.employer }} · {{ card.job.location }}</p>
-                    <div class="job-details">
-                        {% for skill in card.skills %}<span>▣ {{ skill.skill_name }}</span>{% endfor %}
-                        <span>◷ {{ card.job.get_fee_type_display }}</span>
-                        <strong>₱{{ card.job.fee_amount|floatformat:"-2" }}</strong>
-                    </div>
-                    <div class="job-card-footer">
-                        <span class="client-rating">★ {{ card.job.employer.trust_score }} client trust</span>
-                        {% if card.applied %}
-                        <span class="client-rating">✓ Applied</span>
-                        {% else %}
-                        <form method="post" action="{% url 'home:apply' card.job.pk %}">{% csrf_token %}<button type="submit" class="job-button">Apply <span>→</span></button></form>
-                        {% endif %}
-                    </div>
-                </article>
-                {% empty %}
-                <article class="job-card"><h3>No open jobs found</h3><p class="job-client">{% if q %}Nothing matches "{{ q }}". Try a different search.{% else %}Check back soon - new listings appear here.{% endif %}</p></article>
-                {% endfor %}
+    <div class="page-body">
+      <div class="two-col">
+        <div>
+          <div class="flex-between mb-16">
+            <div>
+              <p class="section-label">Opportunities</p>
+              <h2 style="font-size:20px;font-weight:800;color:var(--gray-900)">Open jobs</h2>
             </div>
+            <a class="btn btn-ghost" href="{% url 'home:find_work' %}">Browse all &rarr;</a>
+          </div>
 
-            <aside class="dashboard-right" id="profile">
-                <section class="trust-card"><div class="trust-card-heading"><p class="kicker dashboard-kicker">YOUR TRUST SCORE</p><span class="trust-mark">★</span></div><div class="trust-score">{{ profile.trust_score }} <small>/ 5.0</small></div><div class="trust-meter"><span style="width: {{ trust_percent }}%"></span></div><p>Based on {{ profile.review_count }} review{{ profile.review_count|pluralize }} · {{ completed_jobs }} completed job{{ completed_jobs|pluralize }}</p></section>
-                <section class="profile-card"><div class="profile-card-heading"><h2>Your profile</h2></div><div class="profile-summary"><span class="large-avatar">{{ initial }}</span><div><h3>{{ user.get_full_name }}</h3><p>{{ profile.headline|default:"Skilled worker" }}</p></div></div><div class="skill-list">{% for ws in my_skills %}<span>{{ ws.skill.skill_name }}</span>{% empty %}<span>No skills added yet</span>{% endfor %}</div><div class="profile-completion"><span>Profile completion</span><strong>{{ completion }}%</strong><div class="completion-track"><span style="width: {{ completion }}%"></span></div></div></section>
-                <section class="tip-card"><span class="tip-icon">✦</span><div><p class="kicker dashboard-kicker">QUICK TIP</p><p>Add work photos to your profile to help clients see your craft.</p></div></section>
-            </aside>
-        </section>
-    </main>
+          <form method="get" class="search-bar">
+            <span class="search-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+            <input type="search" name="q" value="{{ q }}" placeholder="Search by job, skill, or location" aria-label="Search jobs">
+          </form>
+
+          {% for card in job_cards %}
+          <article class="job-card{% if card.matched %} featured{% endif %} mb-16">
+            <div class="job-card-top">
+              <span class="job-tag{% if card.matched %} matched{% endif %}">
+                {% if card.matched %}Matched for you{% else %}New listing{% endif %}
+              </span>
+              <span class="job-time">{{ card.job.posted_at|timesince }} ago</span>
+            </div>
+            <h3><a class="job-title-link" href="{% url 'home:job_detail' card.job.pk %}">{{ card.job.title }}</a></h3>
+            <p class="job-meta">{{ card.job.employer }} &middot; {{ card.job.location }}</p>
+            <div class="job-skills">
+              {% for skill in card.skills %}
+              <span class="job-skill-tag">{{ skill.skill_name }}</span>
+              {% endfor %}
+            </div>
+            <div class="job-card-footer">
+              <div>
+                <span class="job-fee">&#8369;{{ card.job.fee_amount|floatformat:"-2" }}</span>
+                <span class="job-fee-type"> &middot; {{ card.job.get_fee_type_display }}</span>
+                <div class="client-trust"><span class="star">&#9733;</span> {{ card.job.employer.trust_score }} client trust</div>
+              </div>
+              <div class="flex-gap">
+                <a class="btn btn-ghost" href="{% url 'home:job_detail' card.job.pk %}">Details</a>
+                {% if card.applied %}
+                <span class="pill pill-accepted">Applied</span>
+                {% else %}
+                <form method="post" action="{% url 'home:apply' card.job.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-blue">Apply &rarr;</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+          {% empty %}
+          <div class="card card-padded empty-state">
+            <div class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+            <h3>No open jobs found</h3>
+            <p>{% if q %}Nothing matches "{{ q }}". Try a different search.{% else %}Check back soon - new listings appear here.{% endif %}</p>
+          </div>
+          {% endfor %}
+        </div>
+
+        <aside class="dash-right">
+          <div class="card card-padded">
+            <p class="section-label">Your Trust Score</p>
+            <div class="trust-score-big">{{ profile.trust_score }}<small> / 5.0</small></div>
+            <div class="trust-meter-bar"><span style="width:{{ trust_percent }}%"></span></div>
+            <p class="text-muted text-sm">{{ profile.review_count }} review{{ profile.review_count|pluralize }} &middot; {{ completed_jobs }} completed job{{ completed_jobs|pluralize }}</p>
+            <a class="btn btn-ghost mt-16" href="{% url 'home:trust' %}" style="width:100%;justify-content:center">See details &rarr;</a>
+          </div>
+
+          <div class="card card-padded">
+            <div class="flex-between mb-16">
+              <h2 style="font-size:16px;font-weight:700;color:var(--gray-800)">Your profile</h2>
+              <a class="btn btn-ghost" href="{% url 'home:profile' %}">Edit</a>
+            </div>
+            <div class="flex-gap mb-16">
+              <div class="profile-avatar" style="width:46px;height:46px;font-size:18px;border-radius:14px;">{% include "home/_avatar_inner.html" with u=user %}</div>
+              <div>
+                <strong style="font-size:15px;color:var(--gray-900)">{{ user.get_full_name }}</strong>
+                <p class="text-muted text-sm">{{ profile.headline|default:"Skilled worker" }}</p>
+              </div>
+            </div>
+            <div class="job-skills">
+              {% for ws in my_skills %}
+              <span class="job-skill-tag">{{ ws.skill.skill_name }}</span>
+              {% empty %}
+              <span class="text-muted text-sm">No skills added yet</span>
+              {% endfor %}
+            </div>
+            <div style="margin-top:14px">
+              <div class="flex-between text-sm text-muted">
+                <span>Profile completion</span><strong style="color:var(--gray-800)">{{ completion }}%</strong>
+              </div>
+              <div class="completion-bar mt-16"><span style="width:{{ completion }}%"></span></div>
+            </div>
+          </div>
+
+          <div class="tip-card">
+            <span class="tip-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            <div>
+              <p class="tip-label">Quick tip</p>
+              <p class="tip-text">Add work photos to your portfolio in My Profile to help clients see your craft.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
 </div>
 {% endblock %}

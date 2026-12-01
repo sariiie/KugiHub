@@ -62,6 +62,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Not in the ERD: required by django.contrib.admin (access to /admin/)
     is_staff = models.BooleanField(default=False)
 
+    # When the profile photo was last set (None = no photo). The image itself lives in UserPhoto.
+    photo_updated = models.DateTimeField(null=True, blank=True, editable=False)
+
     objects = UserManager()
 
     USERNAME_FIELD = "email"
@@ -338,3 +341,47 @@ class PortfolioItem(models.Model):
 
     def __str__(self):
         return self.title
+
+
+# ---------------------------------------------------------------------------
+# MESSAGES   (chat between employer and worker, one thread per application)
+# ---------------------------------------------------------------------------
+class Message(models.Model):
+    message_id = models.AutoField(primary_key=True)
+    application = models.ForeignKey(
+        JobApplication, on_delete=models.CASCADE,
+        db_column="application_id", related_name="chat_messages",
+    )
+    sender = models.ForeignKey(
+        User, on_delete=models.CASCADE,
+        db_column="sender_id", related_name="messages_sent",
+    )
+    body = models.CharField(max_length=1000)
+    sent_at = models.DateTimeField(default=timezone.now)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "messages"
+        ordering = ["sent_at", "message_id"]
+
+    def __str__(self):
+        return f"{self.sender} on application {self.application_id}: {self.body[:30]}"
+
+
+# ---------------------------------------------------------------------------
+# USER_PHOTOS   profile picture stored in the database (hosts with temporary
+#               disks, like Railway, would lose files saved on disk)
+# ---------------------------------------------------------------------------
+class UserPhoto(models.Model):
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, primary_key=True,
+        db_column="user_id", related_name="photo",
+    )
+    content_type = models.CharField(max_length=30)
+    data = models.BinaryField()
+
+    class Meta:
+        db_table = "user_photos"
+
+    def __str__(self):
+        return f"Photo of {self.user}"

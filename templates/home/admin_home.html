@@ -1,41 +1,65 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}Admin overview | KugiHub{% endblock %}
 {% block content %}
 <div class="dashboard-shell">
-    {% include 'home/_sidebar.html' with active='admin_home' %}
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div>
-                <p class="kicker dashboard-kicker">ADMINISTRATOR</p>
-                <h1>Platform <strong>overview.</strong></h1>
-                <p class="dashboard-subtitle">Monitor listings and see which ones need attention.</p>
-            </div>
-            <a class="profile-chip" href="{% url 'home:admin_home' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ user.get_full_name }}</strong><small>Administrator</small></span></a>
-        </header>
+  {% include "home/_sidebar.html" with active="admin_home" %}
 
-        <div class="ui-wrap">
-            <div class="ad-stats">
-                <div class="ui-card ad-stat"><span>Workers</span><strong>{{ workers }}</strong></div>
-                <div class="ui-card ad-stat"><span>Employers</span><strong>{{ employers }}</strong></div>
-                <div class="ui-card ad-stat"><span>Open listings</span><strong>{{ open_jobs }}</strong><small>of {{ jobs_total }} total</small></div>
-                <div class="ui-card ad-stat"><span>Applications</span><strong>{{ applications }}</strong></div>
-            </div>
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Administrator</p>
+        <h1>Platform <strong>overview.</strong></h1>
+        <p class="header-subtitle">Monitor listings and see which ones need attention.</p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:admin_home' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>Administrator</small></span>
+      </a>
+    </header>
 
-            <div class="ui-grid-2">
-                <a class="ui-card ad-link" href="{% url 'home:admin_listings' %}">
-                    <span class="pf-icon">▤</span>
-                    <h3>Listings overview</h3>
-                    <p>Every listing together with the employer who posted it, their company and how many workers applied.</p>
-                    <span class="ad-go">Open report →</span>
-                </a>
-                <a class="ui-card ad-link" href="{% url 'home:admin_engagement' %}">
-                    <span class="pf-icon">◎</span>
-                    <h3>Engagement check</h3>
-                    <p>Find open listings nobody has applied to yet{% if stale %} <strong>({{ stale }} right now)</strong>{% endif %}, so they can be improved or promoted.</p>
-                    <span class="ad-go">Open report →</span>
-                </a>
-            </div>
+    <div class="page-body">
+      <div class="ad-stat-grid">
+        <div class="ad-stat-card">
+          <span>Workers</span>
+          <strong>{{ workers }}</strong>
         </div>
-    </main>
+        <div class="ad-stat-card">
+          <span>Employers</span>
+          <strong>{{ employers }}</strong>
+        </div>
+        <div class="ad-stat-card">
+          <span>Open listings</span>
+          <strong>{{ open_jobs }}</strong>
+          <small>of {{ jobs_total }} total</small>
+        </div>
+        <div class="ad-stat-card">
+          <span>Applications</span>
+          <strong>{{ applications }}</strong>
+        </div>
+      </div>
+
+      {% if stale %}
+      <div class="report-note mb-16">
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <span><strong>{{ stale }} open listing{{ stale|pluralize }}</strong> ha{{ stale|pluralize:"s,ve" }} zero applications. Use the Engagement check to review them.</span>
+      </div>
+      {% endif %}
+
+      <div class="ad-nav-cards">
+        <a class="ad-nav-card" href="{% url 'home:admin_listings' %}">
+          <span class="ad-nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+          <h3>Listings overview</h3>
+          <p>Every listing together with the employer who posted it, their company and how many workers applied. Uses a JOIN query.</p>
+          <span class="ad-nav-cta">Open report &rarr;</span>
+        </a>
+        <a class="ad-nav-card" href="{% url 'home:admin_engagement' %}">
+          <span class="ad-nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
+          <h3>Engagement check</h3>
+          <p>Find open listings nobody has applied to yet{% if stale %} &mdash; <strong>{{ stale }} right now</strong>{% endif %}. Uses a SUBQUERY.</p>
+          <span class="ad-nav-cta">Open report &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </main>
 </div>
 {% endblock %}

@@ -1,0 +1,1 @@
+{% if u.photo_updated %}<img src="{% url 'home:avatar' u.pk %}?v={{ u.photo_updated|date:'U' }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;">{% else %}{{ u.first_name|default:u.email|slice:":1"|upper }}{% endif %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} | KugiHub{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  {% include "home/_sidebar.html" with active="find_work" %}
+
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Service Details</p>
+        <h1>{{ job.title }}</h1>
+        <p class="header-subtitle">{{ job.location }} &middot; Posted {{ job.posted_at|timesince }} ago</p>
+      </div>
+      <a class="btn btn-ghost" href="{% if user.is_employer %}{% url 'home:my_jobs' %}{% else %}{% url 'home:find_work' %}{% endif %}">&larr; Back</a>
+    </header>
+
+    <div class="page-body">
+      <div class="two-col">
+        <div>
+          <div class="card mb-20">
+            <div class="card-header">
+              <h2>Job description</h2>
+              <span class="pill pill-{{ job.status }}">{{ job.get_status_display }}</span>
+            </div>
+            <div class="card-body">
+              <p class="job-detail-desc">{{ job.description }}</p>
+              {% if skills %}
+              <hr class="divider">
+              <p class="section-label">Required skills</p>
+              <div class="job-skills">
+                {% for skill in skills %}
+                <span class="job-skill-tag">{{ skill.skill_name }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if not user.is_employer and user.role != 'admin' %}
+          <div class="card">
+            <div class="card-header"><h2>Your application</h2></div>
+            <div class="card-body">
+              {% if application and application.status != 'withdrawn' %}
+                <div class="flex-between mb-16">
+                  <span class="pill pill-{{ application.status }}">{{ application.get_status_display }}</span>
+                  <span class="text-muted text-sm">Applied {{ application.applied_at|timesince }} ago</span>
+                </div>
+                {% if application.message %}
+                <div class="quote-block">{{ application.message }}</div>
+                {% endif %}
+                {% if application.status == 'pending' or application.status == 'accepted' and job.status == 'assigned' %}
+                <form method="post" action="{% url 'home:cancel_application' application.pk %}" onsubmit="return confirm('Cancel this application?');" class="mt-16">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger">
+                    {% if application.status == 'accepted' %}Withdraw from job{% else %}Cancel application{% endif %}
+                  </button>
+                </form>
+                {% endif %}
+              {% elif job.status == 'open' %}
+                <form method="post" action="{% url 'home:apply' job.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'home:job_detail' job.pk %}">
+                  <div class="field-group mb-16">
+                    <label class="field-label" for="{{ app_form.message.id_for_label }}">{{ app_form.message.label }}</label>
+                    {{ app_form.message }}
+                  </div>
+                  <button type="submit" class="btn btn-blue" style="padding:11px 24px">Submit application &rarr;</button>
+                </form>
+              {% else %}
+                <p class="text-muted text-sm">This listing is no longer accepting new applications.</p>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <aside class="dash-right">
+          <div class="card card-padded">
+            <p class="section-label">Summary</p>
+            <div class="job-meta-list">
+              <div class="job-meta-row">
+                <span>Fee</span>
+                <strong style="color:var(--accent)">&#8369;{{ job.fee_amount|floatformat:"-2" }} ({{ job.get_fee_type_display }})</strong>
+              </div>
+              <div class="job-meta-row">
+                <span>Location</span>
+                <strong>{{ job.location }}</strong>
+              </div>
+              <div class="job-meta-row">
+                <span>Start date</span>
+                <strong>{% if job.start_date %}{{ job.start_date|date:"M d, Y" }}{% else %}Flexible{% endif %}</strong>
+              </div>
+              <div class="job-meta-row">
+                <span>Applicants</span>
+                <strong>{{ app_count }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-padded">
+            <p class="section-label">About the client</p>
+            <div class="flex-gap mb-16">
+              <div class="profile-avatar" style="width:44px;height:44px;font-size:16px;border-radius:12px;">{% include "home/_avatar_inner.html" with u=job.employer.employer %}</div>
+              <div>
+                <strong style="font-size:15px;color:var(--gray-900)">{{ job.employer }}</strong>
+                <p class="text-muted text-sm">{{ job.employer.get_employer_type_display }}</p>
+              </div>
+            </div>
+            <p class="text-sm text-muted">
+              <span class="stars">&#9733;</span> <strong>{{ job.employer.trust_score }}</strong> trust score ({{ job.employer.review_count }} review{{ job.employer.review_count|pluralize }})
+            </p>
+            {% if job.employer.description %}
+            <p class="text-sm text-muted mt-16">{{ job.employer.description }}</p>
+            {% endif %}
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

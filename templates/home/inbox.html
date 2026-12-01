@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Messages | KugiHub{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  {% include "home/_sidebar.html" with active="inbox" %}
+
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Messages</p>
+        <h1>Your <strong>conversations.</strong></h1>
+        <p class="header-subtitle">
+          {% if user.is_employer %}Chat with workers who applied to your services.{% else %}Chat with employers about the jobs you applied for.{% endif %}
+        </p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:profile' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>My profile</small></span>
+      </a>
+    </header>
+
+    <div class="page-body">
+      {% for t in threads %}
+      <a class="inbox-row{% if t.application.unread %} is-unread{% endif %}" href="{% url 'home:chat' t.application.pk %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=t.other %}</span>
+        <span class="inbox-main">
+          <span class="inbox-top">
+            <strong>{{ t.other.get_full_name }}</strong>
+            <span class="inbox-time">{% if t.application.last_at %}{{ t.application.last_at|timesince }} ago{% endif %}</span>
+          </span>
+          <span class="inbox-job">{{ t.application.job.title }}
+            <span class="pill pill-{{ t.application.status }}">{{ t.application.get_status_display }}</span>
+          </span>
+          <span class="inbox-last">{% if t.application.last_body %}{{ t.application.last_body|truncatechars:90 }}{% else %}No messages yet. Say hello!{% endif %}</span>
+        </span>
+        {% if t.application.unread %}<span class="nav-badge">{{ t.application.unread }}</span>{% endif %}
+      </a>
+      {% empty %}
+      <div class="card card-padded empty-state">
+        <div class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h3>No conversations yet</h3>
+        <p>{% if user.is_employer %}When workers apply to your services, you can message them from the applicants page.{% else %}Apply to a job, then message the employer from My applications.{% endif %}</p>
+        {% if user.is_employer %}
+        <a class="btn btn-blue" href="{% url 'home:my_jobs' %}">My listings &rarr;</a>
+        {% else %}
+        <a class="btn btn-blue" href="{% url 'home:find_work' %}">Find work &rarr;</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,104 +1,188 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}Employer Dashboard | KugiHub{% endblock %}
 {% block content %}
-<div class="dashboard-shell employer-dashboard">
-    {% include 'home/_sidebar.html' with active='dashboard' %}
+<div class="dashboard-shell">
+  {% include "home/_sidebar.html" with active="dashboard" %}
 
-    <main class="dashboard-main">
-        <header class="dashboard-header">
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">{% now "l, d F Y" %}</p>
+        <h1>Hello, <strong>{{ user.first_name }}.</strong></h1>
+        <p class="header-subtitle">Find dependable people for the work that needs doing.</p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:profile' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ profile }}</strong><small>View profile</small></span>
+      </a>
+    </header>
+
+    <div class="page-body">
+      <div class="action-banner">
+        <div>
+          <h2>Ready to get started?</h2>
+          <p>Post a task, set a clear fee, and reach skilled workers nearby.</p>
+        </div>
+        <a class="btn btn-white" href="{% url 'home:post_job' %}">+ Post a new service</a>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+          <div class="stat-info">
+            <strong>{{ active_count }}</strong>
+            <span>Active listings</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+          <div class="stat-info">
+            <strong>{{ application_total }}</strong>
+            <span>Applications received</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="stat-info">
+            <strong>{{ profile.trust_score }}</strong>
+            <span>Your trust score</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="flex-between mb-16">
             <div>
-                <p class="kicker dashboard-kicker">{% now "l, d F Y" %}</p>
-                <h1>Hello, <strong>{{ user.first_name }}.</strong></h1>
-                <p class="dashboard-subtitle">Find dependable people for the work that needs doing.</p>
+              <p class="section-label">Your Postings</p>
+              <h2 style="font-size:20px;font-weight:800;color:var(--gray-900)">Active listings</h2>
             </div>
-            <a class="profile-chip" href="{% url 'home:profile' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ profile }}</strong><small>View profile</small></span></a>
-        </header>
+            <a class="btn btn-ghost" href="{% url 'home:my_jobs' %}">Manage all &rarr;</a>
+          </div>
 
-        <section class="employer-actions" id="post-job">
-            <div><p class="kicker dashboard-kicker">READY TO GET STARTED?</p><h2>What do you need done?</h2><p>Post the task, set a clear fee, and reach skilled workers nearby.</p></div>
-            <a class="button-primary employer-post-button" href="{% url 'home:post_job' %}">Post a new service <span>＋</span></a>
-        </section>
+          {% if listings %}
+          <div class="chip-row" role="group" aria-label="Filter listings by status" id="filterChips">
+            <button type="button" class="chip active" data-filter="all">All <span class="chip-count" id="cnt-all">0</span></button>
+            <button type="button" class="chip" data-filter="open">Open <span class="chip-count" id="cnt-open">0</span></button>
+            <button type="button" class="chip" data-filter="assigned">Assigned <span class="chip-count" id="cnt-assigned">0</span></button>
+            <button type="button" class="chip" data-filter="in_progress">In progress <span class="chip-count" id="cnt-in_progress">0</span></button>
+          </div>
+          {% endif %}
 
-        <section class="employer-stats" aria-label="Employer summary">
-            <div class="employer-stat"><span class="stat-icon">▤</span><div><strong>{{ active_count }}</strong><small>Active listings</small></div></div>
-            <div class="employer-stat"><span class="stat-icon">○</span><div><strong>{{ application_total }}</strong><small>Applications received</small></div></div>
-            <div class="employer-stat"><span class="stat-icon">★</span><div><strong>{{ profile.trust_score }}</strong><small>Your Trust Score</small></div></div>
-        </section>
-
-        <section class="employer-content" id="listings">
-            <div class="jobs-column">
-                <div class="section-heading"><div><p class="kicker dashboard-kicker">YOUR POSTINGS</p><h2>Active service listings</h2></div></div>
-
-                {% if listings %}
-                <div class="filter-chips" role="group" aria-label="Filter listings by status">
-                    <button type="button" class="filter-chip is-active" data-filter="all">All <small>0</small></button>
-                    <button type="button" class="filter-chip" data-filter="open">Open <small>0</small></button>
-                    <button type="button" class="filter-chip" data-filter="assigned">Assigned <small>0</small></button>
-                    <button type="button" class="filter-chip" data-filter="in_progress">In progress <small>0</small></button>
-                </div>
+          {% for job in listings %}
+          <article class="job-card mb-16" data-status="{{ job.status }}" id="jobCard_{{ job.pk }}">
+            <div class="job-card-top">
+              <span class="job-tag status-{{ job.status }}">{{ job.get_status_display|upper }}</span>
+              <span class="job-time">{{ job.posted_at|timesince }} ago</span>
+            </div>
+            <h3><a class="job-title-link" href="{% url 'home:job_detail' job.pk %}">{{ job.title }}</a></h3>
+            <p class="job-meta">{{ job.location }} &middot; &#8369;{{ job.fee_amount|floatformat:"-2" }} {{ job.get_fee_type_display|lower }}</p>
+            <div class="job-card-footer">
+              <div>
+                <span class="text-sm text-muted">{{ job.app_count }} application{{ job.app_count|pluralize }}</span>
+                {% if job.assigned_worker %}
+                <span class="text-sm text-muted"> &middot; Assigned: <a href="{% url 'home:worker_detail' job.assigned_worker.pk %}" style="color:var(--accent);font-weight:600">{{ job.assigned_worker.worker.get_full_name }}</a></span>
                 {% endif %}
-
-                {% for job in listings %}
-                <article class="job-card employer-job-card" data-status="{{ job.status }}">
-                    <div class="job-card-top"><span class="job-tag status-{{ job.status }}">{{ job.get_status_display|upper }}</span><span class="job-time">Posted {{ job.posted_at|timesince }} ago</span></div>
-                    <h3>{{ job.title }}</h3>
-                    <p class="job-client">{{ job.location }} · ₱{{ job.fee_amount|floatformat:"-2" }} {{ job.get_fee_type_display|lower }}</p>
-                    <div class="job-card-footer"><span class="client-rating">{{ job.app_count }} application{{ job.app_count|pluralize }}</span>{% if job.assigned_worker %}<span class="client-rating">Assigned: {{ job.assigned_worker.worker.get_full_name }}</span>{% endif %}</div>
-                    <div class="ui-actions"><a class="ui-btn" href="{% url 'home:job_applicants' job.pk %}">Applicants</a><a class="ui-btn ui-btn-ghost" href="{% url 'home:edit_job' job.pk %}">Edit</a><a class="ui-btn ui-btn-ghost" href="{% url 'home:my_jobs' %}">Manage all</a></div>
-                </article>
-                {% empty %}
-                <article class="job-card empty-state">
-                    <h3>No active listings yet</h3>
-                    <p class="job-client">Post your first service to start receiving applications.</p>
-                    <a class="button-primary" href="{% url 'home:post_job' %}">Post a service <span>＋</span></a>
-                </article>
-                {% endfor %}
-
-                <article class="job-card empty-state" id="filterEmpty" hidden>
-                    <h3>No listings with this status</h3>
-                    <p class="job-client">Try another filter above.</p>
-                </article>
+              </div>
+              <div class="item-actions" style="margin-top:0">
+                <a class="btn btn-blue" href="{% url 'home:job_applicants' job.pk %}">Applicants</a>
+                <a class="btn btn-ghost" href="{% url 'home:edit_job' job.pk %}">Edit</a>
+              </div>
             </div>
+          </article>
+          {% empty %}
+          <div class="card card-padded empty-state">
+            <div class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+            <h3>No active listings yet</h3>
+            <p>Post your first service to start receiving applications.</p>
+            <a class="btn btn-blue mt-16" href="{% url 'home:post_job' %}">Post a service +</a>
+          </div>
+          {% endfor %}
 
-            <aside class="dashboard-right" id="profile">
-                <section class="trust-card"><div class="trust-card-heading"><p class="kicker dashboard-kicker">YOUR TRUST SCORE</p><span class="trust-mark">★</span></div><div class="trust-score">{{ profile.trust_score }} <small>/ 5.0</small></div><div class="trust-meter"><span style="width: {{ trust_percent }}%"></span></div><p>Based on {{ profile.review_count }} review{{ profile.review_count|pluralize }} · {{ completed_jobs }} completed job{{ completed_jobs|pluralize }}</p></section>
-                <section class="profile-card"><div class="profile-card-heading"><h2>Your profile</h2></div><div class="profile-summary"><span class="large-avatar">{{ initial }}</span><div><h3>{{ profile }}</h3><p>{{ profile.get_employer_type_display }}</p></div></div><div class="skill-list">{% if user.city %}<span>{{ user.city }}</span>{% endif %}<span>{{ user.email }}</span></div><div class="profile-completion"><span>Profile completion</span><strong>{{ completion }}%</strong><div class="completion-track"><span style="width: {{ completion }}%"></span></div></div></section>
-            </aside>
-        </section>
-    </main>
+          <div class="card card-padded empty-state" id="filterEmpty" hidden>
+            <div class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+            <h3>No listings with this status</h3>
+            <p>Try another filter above.</p>
+          </div>
+        </div>
+
+        <aside class="dash-right">
+          <div class="card card-padded">
+            <p class="section-label">Your Trust Score</p>
+            <div class="trust-score-big">{{ profile.trust_score }}<small> / 5.0</small></div>
+            <div class="trust-meter-bar"><span style="width:{{ trust_percent }}%"></span></div>
+            <p class="text-muted text-sm">{{ profile.review_count }} review{{ profile.review_count|pluralize }} &middot; {{ completed_jobs }} completed job{{ completed_jobs|pluralize }}</p>
+            <a class="btn btn-ghost mt-16" href="{% url 'home:trust' %}" style="width:100%;justify-content:center">See details &rarr;</a>
+          </div>
+
+          <div class="card card-padded">
+            <div class="flex-between mb-16">
+              <h2 style="font-size:16px;font-weight:700;color:var(--gray-800)">Your profile</h2>
+              <a class="btn btn-ghost" href="{% url 'home:profile' %}">Edit</a>
+            </div>
+            <div class="flex-gap mb-16">
+              <div class="profile-avatar" style="width:46px;height:46px;font-size:18px;border-radius:14px;">{% include "home/_avatar_inner.html" with u=user %}</div>
+              <div>
+                <strong style="font-size:15px;color:var(--gray-900)">{{ profile }}</strong>
+                <p class="text-muted text-sm">{{ profile.get_employer_type_display }}</p>
+              </div>
+            </div>
+            <div class="job-skills">
+              {% if user.city %}<span class="job-skill-tag">{{ user.city }}</span>{% endif %}
+              <span class="job-skill-tag">{{ user.email }}</span>
+            </div>
+            <div style="margin-top:14px">
+              <div class="flex-between text-sm text-muted">
+                <span>Profile completion</span><strong style="color:var(--gray-800)">{{ completion }}%</strong>
+              </div>
+              <div class="completion-bar mt-16"><span style="width:{{ completion }}%"></span></div>
+            </div>
+          </div>
+
+          <div class="tip-card">
+            <span class="tip-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            <div>
+              <p class="tip-label">Quick tip</p>
+              <p class="tip-text">Add your company name and address so workers know who they are applying to.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
 </div>
+
 <script>
 (function () {
-    var chips = document.querySelectorAll('.filter-chip');
-    var cards = document.querySelectorAll('.employer-job-card');
-    var empty = document.getElementById('filterEmpty');
-    if (!chips.length) return;
+  var chips = document.querySelectorAll('#filterChips .chip');
+  var cards = document.querySelectorAll('[data-status]');
+  var empty = document.getElementById('filterEmpty');
+  if (!chips.length) return;
 
-    function count(filter) {
-        if (filter === 'all') return cards.length;
-        var n = 0;
-        cards.forEach(function (c) { if (c.getAttribute('data-status') === filter) n++; });
-        return n;
-    }
+  var FILTERS = ['all', 'open', 'assigned', 'in_progress'];
+  FILTERS.forEach(function (f) {
+    var el = document.getElementById('cnt-' + f);
+    if (!el) return;
+    el.textContent = f === 'all' ? cards.length :
+      Array.from(cards).filter(function (c) { return c.dataset.status === f; }).length;
+  });
 
-    function apply(filter) {
-        var shown = 0;
-        cards.forEach(function (c) {
-            var match = filter === 'all' || c.getAttribute('data-status') === filter;
-            c.hidden = !match;
-            if (match) shown++;
-        });
-        empty.hidden = shown !== 0;
-        chips.forEach(function (chip) {
-            chip.classList.toggle('is-active', chip.getAttribute('data-filter') === filter);
-        });
-    }
-
-    chips.forEach(function (chip) {
-        var f = chip.getAttribute('data-filter');
-        chip.querySelector('small').textContent = count(f);
-        chip.addEventListener('click', function () { apply(f); });
+  function apply(filter) {
+    var shown = 0;
+    cards.forEach(function (c) {
+      var match = filter === 'all' || c.dataset.status === filter;
+      c.hidden = !match;
+      if (match) shown++;
     });
+    if (empty) empty.hidden = shown !== 0;
+    chips.forEach(function (ch) {
+      ch.classList.toggle('active', ch.dataset.filter === filter);
+    });
+  }
+
+  chips.forEach(function (ch) {
+    ch.addEventListener('click', function () { apply(ch.dataset.filter); });
+  });
 })();
 </script>
 {% endblock %}

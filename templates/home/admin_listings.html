@@ -1,55 +1,85 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}Listings overview | KugiHub{% endblock %}
 {% block content %}
 <div class="dashboard-shell">
-    {% include 'home/_sidebar.html' with active='admin_listings' %}
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div>
-                <p class="kicker dashboard-kicker">ADMIN REPORT · JOIN</p>
-                <h1>Listings and <strong>their employers.</strong></h1>
-                <p class="dashboard-subtitle">Each listing is combined with its employer profile and account.</p>
-            </div>
-            <a class="profile-chip" href="{% url 'home:admin_home' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ user.get_full_name }}</strong><small>Administrator</small></span></a>
-        </header>
+  {% include "home/_sidebar.html" with active="admin_listings" %}
 
-        <div class="ui-wrap">
-            <div class="ui-chips">
-                {% for value, label, n in chips %}
-                <a class="ui-chip{% if value == status %} is-active{% endif %}" href="?status={{ value }}">{{ label }} <small>{{ n }}</small></a>
-                {% endfor %}
-            </div>
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Admin Report &middot; JOIN</p>
+        <h1>Listings and <strong>their employers.</strong></h1>
+        <p class="header-subtitle">Each listing is combined with its employer profile and account.</p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:admin_home' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>Administrator</small></span>
+      </a>
+    </header>
 
-            <div class="report-card"><div class="report-scroll">
-                <table class="report-table">
-                    <thead><tr>
-                        <th>ID</th><th>Listing</th><th>Employer</th><th>Company</th><th>Fee</th><th>Status</th><th>Applicants</th><th>Posted</th>
-                    </tr></thead>
-                    <tbody>
-                    {% for job in jobs %}
-                        <tr>
-                            <td class="report-id">#{{ job.job_id }}</td>
-                            <td><span class="report-title">{{ job.title }}</span><span class="report-sub">{{ job.location }}</span></td>
-                            <td>{{ job.employer.employer.get_full_name }}<span class="report-sub">{{ job.employer.employer.email }}</span></td>
-                            <td>{{ job.employer.company_name|default:"Private client" }}</td>
-                            <td class="report-fee">₱{{ job.fee_amount|floatformat:"-2" }} <span class="report-sub">{{ job.get_fee_type_display }}</span></td>
-                            <td><span class="ui-status ui-status-{{ job.status }}">{{ job.get_status_display }}</span></td>
-                            <td>{{ job.app_count }}</td>
-                            <td>{{ job.posted_at|date:"M d, Y" }}</td>
-                        </tr>
-                    {% empty %}
-                        <tr><td colspan="8" class="report-empty">No listings match this filter.</td></tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div></div>
+    <div class="page-body">
+      <div class="chip-row">
+        {% for value, label, n in chips %}
+        <a class="chip{% if value == status %} active{% endif %}" href="?status={{ value }}">
+          {{ label }} <span class="chip-count">{{ n }}</span>
+        </a>
+        {% endfor %}
+      </div>
 
-            <details class="ui-sql">
-                <summary>How this report is built</summary>
-                <p>Django ORM: <code>Job.objects.select_related('employer__employer')</code> joins <code>jobs</code>, <code>employer_profiles</code> and <code>users</code>.</p>
-                <pre>{{ sql }}</pre>
-            </details>
+      <div class="report-note">
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+        <span>ORM: <code>Job.objects.select_related('employer__employer')</code> &mdash; joins <code>jobs</code>, <code>employer_profiles</code> and <code>users</code> in one query.</span>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Listing</th>
+                <th>Employer</th>
+                <th>Company</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Applicants</th>
+                <th>Posted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for job in jobs %}
+              <tr>
+                <td class="table-id">#{{ job.job_id }}</td>
+                <td>
+                  <span class="table-title">{{ job.title }}</span>
+                  <span class="table-sub">{{ job.location }}</span>
+                </td>
+                <td>
+                  {{ job.employer.employer.get_full_name }}
+                  <span class="table-sub">{{ job.employer.employer.email }}</span>
+                </td>
+                <td>{{ job.employer.company_name|default:"Private client" }}</td>
+                <td>
+                  <strong>&#8369;{{ job.fee_amount|floatformat:"-2" }}</strong>
+                  <span class="table-sub">{{ job.get_fee_type_display }}</span>
+                </td>
+                <td><span class="pill pill-{{ job.status }}">{{ job.get_status_display }}</span></td>
+                <td>{{ job.app_count }}</td>
+                <td>{{ job.posted_at|date:"M d, Y" }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No listings match this filter.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
-    </main>
+      </div>
+
+      <details style="margin-top:20px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);padding:8px 0">View generated SQL &rsaquo;</summary>
+        <div class="sql-block" style="margin-top:10px">{{ sql }}</div>
+      </details>
+    </div>
+  </main>
 </div>
 {% endblock %}

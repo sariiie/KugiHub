@@ -1,30 +1,79 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}Edit service | KugiHub{% endblock %}
 {% block content %}
 <div class="dashboard-shell">
-    {% include 'home/_sidebar.html' with active='my_jobs' %}
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div>
-                <p class="kicker dashboard-kicker">EDIT SERVICE</p>
-                <h1>Edit <strong>{{ job.title }}.</strong></h1>
-                <p class="dashboard-subtitle">Changes show up for workers right away.</p>
-            </div>
-            <a class="profile-chip" href="{% url 'home:my_jobs' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ user.get_full_name }}</strong><small>Back to listings</small></span></a>
-        </header>
-        <div class="ui-wrap ui-narrow">
-            <form method="post" class="post-card ui-form" novalidate>
-                {% csrf_token %}
-                {% if form.non_field_errors %}<p class="form-error">{{ form.non_field_errors.0 }}</p>{% endif %}
-                <div class="post-grid">
-                    {% for field in form %}{% include 'home/_field.html' with field=field %}{% endfor %}
+  {% include "home/_sidebar.html" with active="my_jobs" %}
+
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Edit Service</p>
+        <h1>Edit <strong>{{ job.title }}.</strong></h1>
+        <p class="header-subtitle">Changes show up for workers right away.</p>
+      </div>
+      <a class="profile-chip" href="{% url "home:my_jobs" %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>Back to listings</small></span>
+      </a>
+    </header>
+
+    <div class="page-body">
+      <div style="max-width:720px">
+        <div class="card">
+          <div class="card-header"><h2>Service details</h2></div>
+          <div class="card-body">
+            <form method="post" novalidate>
+              {% csrf_token %}
+              {% if form.non_field_errors %}
+              <div class="form-error">{{ form.non_field_errors.0 }}</div>
+              {% endif %}
+
+              <div class="post-grid">
+                {% for field in form %}
+                <div class="field-group{% if field.name == 'title' or field.name == 'description' or field.name == 'skills' or field.name == 'new_skills' %} full{% endif %}">
+                  <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {% if field.name == 'skills' %}
+                  <input type="search" class="text-input skill-search" id="skillSearch" placeholder="Search skills..." autocomplete="off">
+                  <div class="skill-checks">{% for cb in field %}<label for="{{ cb.id_for_label }}">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+                  <p class="skill-empty" id="skillEmpty" hidden>No match. Add it in the box below.</p>
+                  {% else %}
+                  {{ field }}
+                  {% endif %}
+                  {% if field.name == 'new_skills' %}
+                  <small class="field-hint">Not in the list? Type it here and it will be added for everyone.</small>
+                  {% endif %}
+                  {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
                 </div>
-                <div class="ui-actions">
-                    <button type="submit" class="button-primary">Save changes <span>✓</span></button>
-                    <a class="ui-btn ui-btn-ghost" href="{% url 'home:my_jobs' %}">Cancel</a>
-                </div>
+                {% endfor %}
+              </div>
+
+              <div class="item-actions" style="margin-top:24px">
+                <button type="submit" class="btn btn-blue" style="padding:12px 24px">Save changes ?</button>
+                <a class="btn btn-ghost" href="{% url "home:my_jobs" %}">Cancel</a>
+              </div>
             </form>
+          </div>
         </div>
-    </main>
+      </div>
+    </div>
+  </main>
 </div>
+<script>
+(function () {
+  var box = document.getElementById('skillSearch');
+  if (!box) return;
+  var empty = document.getElementById('skillEmpty');
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase(), shown = 0;
+    document.querySelectorAll('.skill-checks label').forEach(function (l) {
+      var hit = !q || l.textContent.toLowerCase().indexOf(q) !== -1 || l.querySelector('input:checked');
+      var item = (l.parentElement.id === 'id_skills' || l.parentElement.classList.contains('skill-checks')) ? l : l.parentElement;
+      item.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+    });
+    if (empty) empty.hidden = shown > 0;
+  });
+})();
+</script>
 {% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Chat with {{ other.first_name }} | KugiHub{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  {% include "home/_sidebar.html" with active="inbox" %}
+
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Chat</p>
+        <h1>{{ other.get_full_name }}</h1>
+        <p class="header-subtitle">
+          About <strong>{{ job.title }}</strong> &middot; &#8369;{{ job.fee_amount|floatformat:"-2" }} {{ job.get_fee_type_display|lower }} &middot; {{ job.location }}
+        </p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:inbox' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>Back to messages</small></span>
+      </a>
+    </header>
+
+    <div class="page-body">
+      <div class="card chat-card">
+        <div class="chat-top">
+          <span class="pill pill-{{ application.status }}">Application {{ application.get_status_display|lower }}</span>
+          <span class="pill pill-{{ job.status }}">Job {{ job.get_status_display|lower }}</span>
+          {% if user.is_employer %}
+          <a class="chat-link" href="{% url 'home:worker_detail' application.worker_id %}">View worker profile</a>
+          <a class="chat-link" href="{% url 'home:job_applicants' job.pk %}">Applicants</a>
+          {% else %}
+          <a class="chat-link" href="{% url 'home:job_detail' job.pk %}">View job</a>
+          {% endif %}
+        </div>
+
+        <div class="chat-box" id="chatBox" aria-live="polite">
+          <p class="chat-empty" id="chatEmpty"{% if chat %} hidden{% endif %}>No messages yet. Say hello and agree on the details.</p>
+          {% for m in chat %}
+          <div class="chat-msg {% if m.mine %}mine{% else %}theirs{% endif %}" data-id="{{ m.id }}">
+            <div class="chat-bubble">{{ m.body }}</div>
+            <span class="chat-time">{{ m.time }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if can_send %}
+        <form class="chat-form" id="chatForm" method="post" action="{% url 'home:chat' application.pk %}">
+          {% csrf_token %}
+          <textarea class="textarea-input" id="chatInput" name="body" rows="1" maxlength="1000"
+                    placeholder="Write a message... (Enter to send, Shift+Enter for a new line)" required></textarea>
+          <button type="submit" class="btn btn-blue" id="chatSend">Send</button>
+        </form>
+        <p class="chat-error" id="chatError" hidden></p>
+        {% else %}
+        <div class="chat-closed" id="chatClosed">
+          This conversation is closed because the application or job is no longer active. You can still read the history.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  var box = document.getElementById('chatBox');
+  var empty = document.getElementById('chatEmpty');
+  var form = document.getElementById('chatForm');
+  var input = document.getElementById('chatInput');
+  var errBox = document.getElementById('chatError');
+  var lastId = {{ last_id }};
+  var pollUrl = "{% url 'home:chat_poll' application.pk %}";
+  var busy = false;
+
+  function scrollDown() { box.scrollTop = box.scrollHeight; }
+
+  function addMessage(m) {
+    if (m.id <= lastId) return;
+    lastId = m.id;
+    if (empty) empty.hidden = true;
+    var wrap = document.createElement('div');
+    wrap.className = 'chat-msg ' + (m.mine ? 'mine' : 'theirs');
+    wrap.setAttribute('data-id', m.id);
+    var bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    bubble.textContent = m.body;
+    var time = document.createElement('span');
+    time.className = 'chat-time';
+    time.textContent = m.time;
+    wrap.appendChild(bubble);
+    wrap.appendChild(time);
+    box.appendChild(wrap);
+  }
+
+  function showError(text) {
+    if (!errBox) return;
+    errBox.textContent = text || '';
+    errBox.hidden = !text;
+  }
+
+  function closeChat() {
+    if (!form) return;
+    form.remove();
+    var note = document.createElement('div');
+    note.className = 'chat-closed';
+    note.textContent = 'This conversation is closed because the application or job is no longer active.';
+    box.parentNode.appendChild(note);
+  }
+
+  function poll() {
+    if (document.hidden || busy) return;
+    busy = true;
+    fetch(pollUrl + '?after=' + lastId, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+        data.messages.forEach(addMessage);
+        if (data.messages.length && nearBottom) scrollDown();
+        if (data.can_send === false) closeChat();
+      })
+      .catch(function () {})
+      .then(function () { busy = false; });
+  }
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text) return;
+      showError('');
+      document.getElementById('chatSend').disabled = true;
+      fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+        body: new FormData(form)
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (res.ok && res.data.ok) {
+            addMessage(res.data.message);
+            input.value = '';
+            input.style.height = '';
+            scrollDown();
+          } else {
+            showError(res.data.error || 'Could not send. Try again.');
+          }
+        })
+        .catch(function () { showError('Network problem. Try again.'); })
+        .then(function () { document.getElementById('chatSend').disabled = false; input.focus(); });
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+    input.addEventListener('input', function () {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    });
+  }
+
+  scrollDown();
+  setInterval(poll, 3000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+})();
+</script>
+{% endblock %}

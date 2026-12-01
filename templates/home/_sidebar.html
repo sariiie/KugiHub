@@ -1,27 +1,98 @@
 <aside class="dashboard-sidebar">
-    <a class="dashboard-brand" href="{% if user.role == 'admin' %}{% url 'home:admin_home' %}{% elif user.is_employer %}{% url 'home:employer' %}{% else %}{% url 'home:home' %}{% endif %}"><span class="brand-mark" aria-hidden="true"></span><span>Kugi<span>Hub</span></span></a>
-    <nav class="dashboard-nav" aria-label="Main navigation">
-        {% if user.role == 'admin' %}
-        <a class="dashboard-nav-link{% if active == 'admin_home' %} is-active{% endif %}" href="{% url 'home:admin_home' %}"><span>▦</span> Overview</a>
-        <a class="dashboard-nav-link{% if active == 'admin_listings' %} is-active{% endif %}" href="{% url 'home:admin_listings' %}"><span>▤</span> Listings overview</a>
-        <a class="dashboard-nav-link{% if active == 'admin_engagement' %} is-active{% endif %}" href="{% url 'home:admin_engagement' %}"><span>◎</span> Engagement check</a>
-        <a class="dashboard-nav-link" href="/admin/"><span>⚙</span> Data manager</a>
-        {% elif user.is_employer %}
-        <a class="dashboard-nav-link{% if active == 'dashboard' %} is-active{% endif %}" href="{% url 'home:employer' %}"><span>▦</span> Dashboard</a>
-        <a class="dashboard-nav-link{% if active == 'post_job' %} is-active{% endif %}" href="{% url 'home:post_job' %}"><span>＋</span> Post a service</a>
-        <a class="dashboard-nav-link{% if active == 'my_jobs' %} is-active{% endif %}" href="{% url 'home:my_jobs' %}"><span>▤</span> My listings</a>
-        <a class="dashboard-nav-link{% if active == 'profile' %} is-active{% endif %}" href="{% url 'home:profile' %}"><span>○</span> My profile</a>
-        <a class="dashboard-nav-link{% if active == 'trust' %} is-active{% endif %}" href="{% url 'home:trust' %}"><span>★</span> Trust score</a>
-        {% else %}
-        <a class="dashboard-nav-link{% if active == 'dashboard' %} is-active{% endif %}" href="{% url 'home:home' %}"><span>▦</span> Dashboard</a>
-        <a class="dashboard-nav-link{% if active == 'find_work' %} is-active{% endif %}" href="{% url 'home:find_work' %}"><span>＋</span> Find work</a>
-        <a class="dashboard-nav-link{% if active == 'applications' %} is-active{% endif %}" href="{% url 'home:applications' %}"><span>✉</span> My applications</a>
-        <a class="dashboard-nav-link{% if active == 'profile' %} is-active{% endif %}" href="{% url 'home:profile' %}"><span>○</span> My profile</a>
-        <a class="dashboard-nav-link{% if active == 'trust' %} is-active{% endif %}" href="{% url 'home:trust' %}"><span>★</span> Trust score</a>
-        {% endif %}
-    </nav>
-    <div class="sidebar-bottom">
-        <p class="sidebar-label">YOUR ACCOUNT</p>
-        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="dashboard-nav-link logout-button"><span>↪</span> Log out</button></form>
-    </div>
+  <a class="sidebar-brand"
+     href="{% if user.role == 'admin' %}{% url 'home:admin_home' %}{% elif user.is_employer %}{% url 'home:employer' %}{% else %}{% url 'home:home' %}{% endif %}">
+    <span class="sidebar-brand-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </span>
+    <span>Kugi<span class="hl">Hub</span></span>
+  </a>
+
+  <nav aria-label="Main navigation">
+    {% if user.role == 'admin' %}
+    <p class="nav-section-label">Console</p>
+    <a class="nav-link{% if active == 'admin_home' %} is-active{% endif %}" href="{% url 'home:admin_home' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+      Overview
+    </a>
+    <a class="nav-link{% if active == 'admin_listings' %} is-active{% endif %}" href="{% url 'home:admin_listings' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+      Listings report
+    </a>
+    <a class="nav-link{% if active == 'admin_engagement' %} is-active{% endif %}" href="{% url 'home:admin_engagement' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
+      Engagement check
+    </a>
+    <a class="nav-link" href="/admin/">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      Data manager
+    </a>
+
+    {% elif user.is_employer %}
+    <p class="nav-section-label">Employer</p>
+    <a class="nav-link{% if active == 'dashboard' %} is-active{% endif %}" href="{% url 'home:employer' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+      Dashboard
+    </a>
+    <a class="nav-link{% if active == 'post_job' %} is-active{% endif %}" href="{% url 'home:post_job' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+      Post a service
+    </a>
+    <a class="nav-link{% if active == 'my_jobs' %} is-active{% endif %}" href="{% url 'home:my_jobs' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+      My listings
+    </a>
+    <a class="nav-link{% if active == 'inbox' %} is-active{% endif %}" href="{% url 'home:inbox' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+      Messages{% if unread_messages %}<span class="nav-badge">{{ unread_messages }}</span>{% endif %}
+    </a>
+    <p class="nav-section-label">Account</p>
+    <a class="nav-link{% if active == 'profile' %} is-active{% endif %}" href="{% url 'home:profile' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+      My profile
+    </a>
+    <a class="nav-link{% if active == 'trust' %} is-active{% endif %}" href="{% url 'home:trust' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+      Trust score
+    </a>
+
+    {% else %}
+    <p class="nav-section-label">Worker</p>
+    <a class="nav-link{% if active == 'dashboard' %} is-active{% endif %}" href="{% url 'home:home' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+      Dashboard
+    </a>
+    <a class="nav-link{% if active == 'find_work' %} is-active{% endif %}" href="{% url 'home:find_work' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+      Find work
+    </a>
+    <a class="nav-link{% if active == 'applications' %} is-active{% endif %}" href="{% url 'home:applications' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+      My applications
+    </a>
+    <a class="nav-link{% if active == 'inbox' %} is-active{% endif %}" href="{% url 'home:inbox' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+      Messages{% if unread_messages %}<span class="nav-badge">{{ unread_messages }}</span>{% endif %}
+    </a>
+    <p class="nav-section-label">Account</p>
+    <a class="nav-link{% if active == 'profile' %} is-active{% endif %}" href="{% url 'home:profile' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+      My profile
+    </a>
+    <a class="nav-link{% if active == 'trust' %} is-active{% endif %}" href="{% url 'home:trust' %}">
+      <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+      Trust score
+    </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-bottom">
+    <p class="sidebar-bottom-label">Your account</p>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="logout-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Log out
+      </button>
+    </form>
+  </div>
 </aside>

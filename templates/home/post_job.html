@@ -1,102 +1,169 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}Post a service | KugiHub{% endblock %}
 {% block content %}
-<div class="dashboard-shell employer-dashboard">
-    {% include 'home/_sidebar.html' with active='post_job' %}
+<div class="dashboard-shell">
+  {% include "home/_sidebar.html" with active="post_job" %}
 
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div><p class="kicker dashboard-kicker">NEW SERVICE REQUEST</p><h1>Post a <strong>service.</strong></h1><p class="dashboard-subtitle">Tell skilled workers what you need and set a clear fee.</p></div>
-            <a class="profile-chip" href="{% url 'home:employer' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ user.get_full_name }}</strong><small>Back to dashboard</small></span></a>
-        </header>
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">New Service Request</p>
+        <h1>Post a <strong>service.</strong></h1>
+        <p class="header-subtitle">Tell skilled workers what you need and set a clear fee.</p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:employer' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>Back to dashboard</small></span>
+      </a>
+    </header>
 
-        <div class="post-layout">
-            <form method="post" class="job-form post-card" novalidate>
-                {% csrf_token %}
-                {% if form.non_field_errors %}<p class="form-error">{{ form.non_field_errors.0 }}</p>{% endif %}
-                <div class="post-grid">
-                    {% for field in form %}
-                    <div class="field{% if field.name == 'title' or field.name == 'description' or field.name == 'skills' %} field-full{% endif %}">
-                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                        {% if field.name == 'skills' %}<div class="skill-checks">{{ field }}</div>{% else %}{{ field }}{% endif %}
-                        {% if field.name == 'title' %}<small class="field-hint" id="titleCount">0 / 120</small>{% endif %}
-                        {% if field.name == 'description' %}<small class="field-hint" id="descCount">0 characters</small>{% endif %}
-                        {% if field.name == 'fee_amount' %}<small class="field-hint">Amount in Philippine pesos.</small>{% endif %}
-                        {% for e in field.errors %}<p class="form-error">{{ e }}</p>{% endfor %}
-                    </div>
-                    {% endfor %}
+    <div class="page-body">
+      <div class="post-layout">
+        <div class="card">
+          <div class="card-header"><h2>Service details</h2></div>
+          <div class="card-body">
+            <form method="post" class="job-form" novalidate>
+              {% csrf_token %}
+              {% if form.non_field_errors %}
+              <div class="form-error">{{ form.non_field_errors.0 }}</div>
+              {% endif %}
+
+              <div class="post-grid">
+                {% for field in form %}
+                <div class="field-group{% if field.name == 'title' or field.name == 'description' or field.name == 'skills' or field.name == 'new_skills' %} full{% endif %}">
+                  <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {% if field.name == 'skills' %}
+                  <input type="search" class="text-input skill-search" id="skillSearch" placeholder="Search skills..." autocomplete="off">
+                  <div class="skill-checks">{% for cb in field %}<label for="{{ cb.id_for_label }}">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+                  <p class="skill-empty" id="skillEmpty" hidden>No match. Add it in the box below.</p>
+                  {% else %}
+                  {{ field }}
+                  {% endif %}
+                  {% if field.name == 'title' %}
+                  <small class="field-hint" id="titleCount">0 / 120</small>
+                  {% endif %}
+                  {% if field.name == 'description' %}
+                  <small class="field-hint" id="descCount">0 characters</small>
+                  {% endif %}
+                  {% if field.name == 'fee_amount' %}
+                  <small class="field-hint">Amount in Philippine pesos (&#8369;).</small>
+                  {% endif %}
+                  {% if field.name == 'new_skills' %}
+                  <small class="field-hint">Not in the list? Type it here and it will be added for everyone.</small>
+                  {% endif %}
+                  {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
                 </div>
-                <button type="submit" class="button-primary">Post service <span>＋</span></button>
-            </form>
+                {% endfor %}
+              </div>
 
-            <div class="post-side">
-                <section class="post-preview" aria-live="polite">
-                    <p class="kicker dashboard-kicker">LIVE PREVIEW</p>
-                    <h3 id="pvTitle" class="pv-placeholder">Your service title</h3>
-                    <p class="pv-meta" id="pvMeta">Location · ₱0.00</p>
-                    <p class="pv-desc pv-placeholder" id="pvDesc">Your description will show up here as you type.</p>
-                    <div class="pv-skills" id="pvSkills"></div>
-                </section>
-                <aside class="post-tips">
-                    <p class="kicker dashboard-kicker">TIPS FOR A GREAT POST</p>
-                    <ul>
-                        <li><strong>Be specific.</strong> Say what, where and when.</li>
-                        <li><strong>Set a fair fee.</strong> Clear pay gets faster replies.</li>
-                        <li><strong>Pick the skills.</strong> Matching workers see your post first.</li>
-                    </ul>
-                </aside>
-            </div>
+              <div style="margin-top:24px">
+                <button type="submit" class="btn btn-blue" style="padding:12px 26px;font-size:14px">
+                  Post service +
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-    </main>
+
+        <div class="post-side">
+          <div class="post-preview card card-padded">
+            <p class="section-label">Live Preview</p>
+            <h3 class="pv-title pv-placeholder" id="pvTitle">Your service title</h3>
+            <p class="pv-meta" id="pvMeta">Location &middot; &#8369;0.00</p>
+            <p class="pv-desc pv-placeholder" id="pvDesc">Your description will appear here as you type.</p>
+            <div class="pv-skills" id="pvSkills"></div>
+          </div>
+
+          <div class="post-tips card">
+            <div class="card-header"><h2>Tips for a great post</h2></div>
+            <div class="card-body">
+              <ul>
+                <li><strong>Be specific.</strong> Say what, where and when.</li>
+                <li><strong>Set a fair fee.</strong> Clear pay gets faster replies.</li>
+                <li><strong>Pick the skills.</strong> Matched workers see your post first.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
 </div>
+
 <script>
 (function () {
-    var form = document.querySelector('.job-form');
-    if (!form) return;
-    var el = function (id) { return document.getElementById(id); };
-    var title = el('id_title'), loc = el('id_location'), fee = el('id_fee_amount');
-    var type = el('id_fee_type'), desc = el('id_description');
+  var form  = document.querySelector('.job-form');
+  if (!form) return;
+  var el    = function (id) { return document.getElementById(id); };
+  var title = el('id_title'), loc = el('id_location');
+  var fee   = el('id_fee_amount'), type = el('id_fee_type');
+  var desc  = el('id_description');
 
-    function peso(value) {
-        var n = parseFloat(value);
-        if (isNaN(n)) n = 0;
-        return '\u20b1' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
+  function peso(v) {
+    var n = parseFloat(v); if (isNaN(n)) n = 0;
+    return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
 
-    function update() {
-        var t = title ? title.value.trim() : '';
-        var d = desc ? desc.value.trim() : '';
-        var max = title && title.maxLength > 0 ? title.maxLength : 120;
+  function update() {
+    var t = title ? title.value.trim() : '';
+    var d = desc ? desc.value.trim() : '';
+    var max = title && title.maxLength > 0 ? title.maxLength : 120;
 
-        el('titleCount').textContent = (title ? title.value.length : 0) + ' / ' + max;
-        el('descCount').textContent = (desc ? desc.value.length : 0) + ' characters';
+    if (el('titleCount')) el('titleCount').textContent = (title ? title.value.length : 0) + ' / ' + max;
+    if (el('descCount'))  el('descCount').textContent  = (desc  ? desc.value.length  : 0) + ' characters';
 
-        var pvTitle = el('pvTitle');
-        pvTitle.textContent = t || 'Your service title';
-        pvTitle.classList.toggle('pv-placeholder', !t);
+    var pvT = el('pvTitle');
+    pvT.textContent = t || 'Your service title';
+    pvT.classList.toggle('pv-placeholder', !t);
 
-        var pvDesc = el('pvDesc');
-        pvDesc.textContent = d || 'Your description will show up here as you type.';
-        pvDesc.classList.toggle('pv-placeholder', !d);
+    var pvD = el('pvDesc');
+    pvD.textContent = d || 'Your description will appear here as you type.';
+    pvD.classList.toggle('pv-placeholder', !d);
 
-        var feeType = type && type.selectedIndex >= 0 ? type.options[type.selectedIndex].text.toLowerCase() : '';
-        var place = loc && loc.value.trim() ? loc.value.trim() : 'Location';
-        el('pvMeta').textContent = place + ' \u00b7 ' + peso(fee ? fee.value : 0) + (feeType ? ' ' + feeType : '');
+    var feeType = type && type.selectedIndex >= 0 ? type.options[type.selectedIndex].text.toLowerCase() : '';
+    var place   = loc && loc.value.trim() ? loc.value.trim() : 'Location';
+    el('pvMeta').textContent = place + ' · ' + peso(fee ? fee.value : 0) + (feeType ? ' ' + feeType : '');
 
-        var box = el('pvSkills');
-        box.textContent = '';
-        form.querySelectorAll('.skill-checks input:checked').forEach(function (cb) {
-            var label = cb.closest('label');
-            if (!label) return;
-            var chip = document.createElement('span');
-            chip.textContent = label.textContent.trim();
-            box.appendChild(chip);
-        });
-    }
+    var box = el('pvSkills');
+    box.textContent = '';
+    form.querySelectorAll('.skill-checks input:checked').forEach(function (cb) {
+      var label = cb.closest('label');
+      if (!label) return;
+      var chip = document.createElement('span');
+      chip.textContent = label.textContent.trim();
+      box.appendChild(chip);
+    });
+    var extra = el('id_new_skills');
+    if (extra) extra.value.split(',').forEach(function (part) {
+      var name = part.trim();
+      if (!name) return;
+      var chip = document.createElement('span');
+      chip.textContent = name;
+      box.appendChild(chip);
+    });
+  }
 
-    form.addEventListener('input', update);
-    form.addEventListener('change', update);
-    update();
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  update();
+})();
+</script>
+<script>
+(function () {
+  var box = document.getElementById('skillSearch');
+  if (!box) return;
+  var empty = document.getElementById('skillEmpty');
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase(), shown = 0;
+    document.querySelectorAll('.skill-checks label').forEach(function (l) {
+      var hit = !q || l.textContent.toLowerCase().indexOf(q) !== -1 || l.querySelector('input:checked');
+      var item = (l.parentElement.id === 'id_skills' || l.parentElement.classList.contains('skill-checks')) ? l : l.parentElement;
+      item.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+    });
+    if (empty) empty.hidden = shown > 0;
+  });
 })();
 </script>
 {% endblock %}

@@ -1,113 +1,266 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}My profile | KugiHub{% endblock %}
 {% block content %}
 <div class="dashboard-shell">
-    {% include 'home/_sidebar.html' with active='profile' %}
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div>
-                <p class="kicker dashboard-kicker">MY PROFILE</p>
-                <h1>Your <strong>profile.</strong></h1>
-                <p class="dashboard-subtitle">{% if user.is_employer %}Keep your details current so workers know who they are applying to.{% else %}A complete profile helps clients trust and hire you.{% endif %}</p>
-            </div>
-            <a class="profile-chip" href="{% url 'home:trust' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ user.get_full_name }}</strong><small>View trust score</small></span></a>
-        </header>
+  {% include "home/_sidebar.html" with active="profile" %}
 
-        <div class="pf-page">
-            <section class="pf-hero">
-                <div class="pf-avatar">{{ initial }}</div>
-                <div class="pf-hero-main">
-                    <span class="pf-role">{% if user.is_employer %}Employer / Client{% else %}Skilled worker{% endif %}</span>
-                    <h2>{{ user.get_full_name }}</h2>
-                    <p>{{ user.email }}{% if user.city %} · {{ user.city }}{% endif %}</p>
-                    <p class="pf-tagline">{% if user.is_employer %}{{ profile.company_name|default:"Add your company name below" }}{% else %}{{ profile.headline|default:"Add a headline to stand out" }}{% endif %}</p>
-                </div>
-                <div class="pf-hero-stats">
-                    <div class="pf-stat"><strong>{{ profile.trust_score }}</strong><span>Trust ★</span></div>
-                    {% for label, value in stats %}
-                    <div class="pf-stat"><strong>{{ value }}</strong><span>{{ label }}</span></div>
-                    {% endfor %}
-                </div>
-            </section>
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">My Profile</p>
+        <h1>Your <strong>profile.</strong></h1>
+        <p class="header-subtitle">
+          {% if user.is_employer %}Keep your details current so workers know who they are applying to.
+          {% else %}A complete profile helps clients trust and hire you.{% endif %}
+        </p>
+      </div>
+      <a class="profile-chip" href="{% url 'home:trust' %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>View trust score</small></span>
+      </a>
+    </header>
 
-            <form method="post" class="pf-layout" novalidate>
-                {% csrf_token %}
-                <div class="pf-main">
-                    {% if account_form.non_field_errors %}<p class="form-error">{{ account_form.non_field_errors.0 }}</p>{% endif %}
-                    {% if profile_form.non_field_errors %}<p class="form-error">{{ profile_form.non_field_errors.0 }}</p>{% endif %}
-
-                    <section class="pf-card">
-                        <div class="pf-card-head"><span class="pf-icon">☺</span><div><h2>Account</h2><p>Basic details shown to people you work with.</p></div></div>
-                        <div class="pf-grid">
-                            {% include 'home/_pf_field.html' with field=account_form.first_name cls='' %}
-                            {% include 'home/_pf_field.html' with field=account_form.last_name cls='' %}
-                            <div class="pf-field"><label>Email</label><input type="text" value="{{ user.email }}" disabled></div>
-                            {% include 'home/_pf_field.html' with field=account_form.phone cls='' %}
-                            {% include 'home/_pf_field.html' with field=account_form.city cls='pf-span-2' %}
-                        </div>
-                    </section>
-
-                    {% if user.is_employer %}
-                    <section class="pf-card">
-                        <div class="pf-card-head"><span class="pf-icon">▣</span><div><h2>Employer details</h2><p>Tell workers who you are and where the work happens.</p></div></div>
-                        <div class="pf-grid">
-                            {% include 'home/_pf_field.html' with field=profile_form.employer_type cls='' %}
-                            {% include 'home/_pf_field.html' with field=profile_form.company_name cls='pf-span-2' %}
-                            {% include 'home/_pf_field.html' with field=profile_form.address cls='pf-span-3' %}
-                            {% include 'home/_pf_field.html' with field=profile_form.description cls='pf-span-3' %}
-                        </div>
-                    </section>
-                    {% else %}
-                    <section class="pf-card">
-                        <div class="pf-card-head"><span class="pf-icon">✦</span><div><h2>Worker profile</h2><p>Your pitch to clients: what you do and how long you've done it.</p></div></div>
-                        <div class="pf-grid">
-                            {% include 'home/_pf_field.html' with field=profile_form.headline cls='pf-span-3' %}
-                            {% include 'home/_pf_field.html' with field=profile_form.years_experience cls='' %}
-                            {% include 'home/_pf_field.html' with field=profile_form.availability cls='pf-span-2' %}
-                            {% include 'home/_pf_field.html' with field=profile_form.bio cls='pf-span-3' %}
-                        </div>
-                    </section>
-
-                                        <section class="pf-card">
-                        <div class="pf-card-head"><span class="pf-icon">✓</span><div><h2>Your skills</h2><p>Pick everything you can do. Matching jobs appear first in Find work.</p></div></div>
-                        {% if profile_form.skills.field.queryset.exists %}
-                        <div class="pf-skills">{{ profile_form.skills }}</div>
-                        {% else %}
-                        <p class="pf-empty">No skills yet. Add your first one below.</p>
-                        {% endif %}
-                        <div class="pf-addskill">
-                            {% include 'home/_pf_field.html' with field=profile_form.new_skills cls='' %}
-                            <p class="pf-hint">Separate several skills with commas. To remove a skill, untick it and save.</p>
-                        </div>
-                    </section>
-                    {% endif %}
-
-                    <div class="pf-savebar">
-                        <span>Changes are saved to your account.</span>
-                        <button type="submit" class="pf-save">Save changes ✓</button>
-                    </div>
-                </div>
-
-                <aside class="pf-side">
-                    <section class="pf-card">
-                        <div class="pf-card-head"><span class="pf-icon">%</span><div><h2>Profile strength</h2><p>{{ completion }}% complete</p></div></div>
-                        <div class="pf-meter"><span style="width: {{ completion }}%"></span></div>
-                        <ul class="pf-check">
-                            {% for label, done in checklist %}
-                            <li class="{% if done %}ok{% endif %}"><span>{% if done %}✓{% else %}○{% endif %}</span> {{ label }}</li>
-                            {% endfor %}
-                        </ul>
-                    </section>
-
-                    <section class="trust-card">
-                        <div class="trust-card-heading"><p class="kicker dashboard-kicker">YOUR TRUST SCORE</p><span class="trust-mark">★</span></div>
-                        <div class="trust-score">{{ profile.trust_score }} <small>/ 5.0</small></div>
-                        <div class="trust-meter"><span style="width: {{ trust_percent }}%"></span></div>
-                        <p>Based on {{ profile.review_count }} review{{ profile.review_count|pluralize }}. <a class="ui-light-link" href="{% url 'home:trust' %}">See details →</a></p>
-                    </section>
-                </aside>
-            </form>
+    <div class="page-body pf-page">
+      <div class="pf-hero">
+        <div class="pf-avatar-lg">{% include "home/_avatar_inner.html" with u=user %}</div>
+        <div class="pf-hero-info">
+          <span class="pf-role-pill">{% if user.is_employer %}Employer / Client{% else %}Skilled Worker{% endif %}</span>
+          <h2>{{ user.get_full_name }}</h2>
+          <p>{{ user.email }}{% if user.city %} &middot; {{ user.city }}{% endif %}</p>
+          <p class="pf-hero-tagline">
+            {% if user.is_employer %}{{ profile.company_name|default:"Add your company name below" }}
+            {% else %}{{ profile.headline|default:"Add a headline to stand out" }}{% endif %}
+          </p>
+          <form method="post" action="{% url 'home:upload_photo' %}" enctype="multipart/form-data" class="pf-photo-form" id="photoForm">
+            {% csrf_token %}
+            <label class="pf-photo-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              {% if user.photo_updated %}Change photo{% else %}Add a photo{% endif %}
+              <input type="file" name="photo" id="photoInput" accept="image/jpeg,image/png,image/webp" hidden>
+            </label>
+            {% if user.photo_updated %}
+            <button type="submit" name="action" value="remove" class="pf-photo-remove">Remove</button>
+            {% endif %}
+          </form>
+          <style>
+            .pf-photo-form { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:14px; }
+            .pf-photo-btn { display:inline-flex; align-items:center; gap:8px; padding:9px 18px; border-radius:99px; background:#fff; color:#1d4ed8; font-family:inherit; font-size:13.5px; font-weight:800; line-height:1.2; cursor:pointer; border:0; box-shadow:0 4px 14px rgba(0,0,0,.25); transition:transform .15s, box-shadow .15s; }
+            .pf-photo-btn:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(0,0,0,.32); }
+            .pf-photo-remove { background:none; border:0; padding:0; color:rgba(255,255,255,.85); font-family:inherit; font-size:12.5px; font-weight:600; text-decoration:underline; cursor:pointer; }
+            .pf-photo-remove:hover { color:#fff; }
+          </style>
         </div>
-    </main>
+        <div class="pf-hero-stats">
+          <div class="pf-stat-box">
+            <strong>{{ profile.trust_score }}</strong>
+            <span>Trust &#9733;</span>
+          </div>
+          {% for label, value in stats %}
+          <div class="pf-stat-box">
+            <strong>{{ value }}</strong>
+            <span>{{ label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="pf-layout">
+        <div class="pf-main">
+          <form method="post" novalidate style="display:grid;gap:16px">
+            {% csrf_token %}
+            {% if account_form.non_field_errors %}<div class="form-error">{{ account_form.non_field_errors.0 }}</div>{% endif %}
+            {% if profile_form.non_field_errors %}<div class="form-error">{{ profile_form.non_field_errors.0 }}</div>{% endif %}
+
+            <div class="pf-card">
+              <div class="pf-card-head">
+                <div class="pf-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+                <div><h2>Account</h2><p>Basic details shown to people you work with.</p></div>
+              </div>
+              <div class="pf-card-body">
+                <div class="pf-grid">
+                  {% include "home/_pf_field.html" with field=account_form.first_name cls="" %}
+                  {% include "home/_pf_field.html" with field=account_form.last_name cls="" %}
+                  <div class="field-group">
+                    <label class="field-label">Email</label>
+                    <input type="text" value="{{ user.email }}" disabled class="text-input">
+                  </div>
+                  {% include "home/_pf_field.html" with field=account_form.phone cls="" %}
+                  {% include "home/_pf_field.html" with field=account_form.city cls="pf-span-2" %}
+                </div>
+              </div>
+            </div>
+
+            {% if user.is_employer %}
+            <div class="pf-card">
+              <div class="pf-card-head">
+                <div class="pf-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+                <div><h2>Employer details</h2><p>Tell workers who you are and where the work happens.</p></div>
+              </div>
+              <div class="pf-card-body">
+                <div class="pf-grid">
+                  {% include "home/_pf_field.html" with field=profile_form.employer_type cls="" %}
+                  {% include "home/_pf_field.html" with field=profile_form.company_name cls="pf-span-2" %}
+                  {% include "home/_pf_field.html" with field=profile_form.address cls="pf-span-3" %}
+                  {% include "home/_pf_field.html" with field=profile_form.description cls="pf-span-3" %}
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <div class="pf-card">
+              <div class="pf-card-head">
+                <div class="pf-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                <div><h2>Worker profile</h2><p>Your pitch to clients: what you do and how long you've done it.</p></div>
+              </div>
+              <div class="pf-card-body">
+                <div class="pf-grid">
+                  {% include "home/_pf_field.html" with field=profile_form.headline cls="pf-span-3" %}
+                  {% include "home/_pf_field.html" with field=profile_form.years_experience cls="" %}
+                  {% include "home/_pf_field.html" with field=profile_form.availability cls="pf-span-2" %}
+                  {% include "home/_pf_field.html" with field=profile_form.bio cls="pf-span-3" %}
+                </div>
+              </div>
+            </div>
+
+            <div class="pf-card">
+              <div class="pf-card-head">
+                <div class="pf-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <div><h2>Your skills</h2><p>Pick everything you can do. Matching jobs appear first in Find work.</p></div>
+              </div>
+              <div class="pf-card-body">
+                {% if profile_form.skills.field.queryset.exists %}
+                <div class="pf-skills">{% for cb in profile_form.skills %}<label for="{{ cb.id_for_label }}">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+                {% else %}
+                <p class="text-muted text-sm mb-16">No skills in the system yet.</p>
+                {% endif %}
+                <div class="pf-add-skill">
+                  {% include "home/_pf_field.html" with field=profile_form.new_skills cls="" %}
+                  <p class="pf-hint">Separate several skills with commas. To remove a skill, untick it and save.</p>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="pf-savebar">
+              <span>Changes are saved to your account.</span>
+              <button type="submit" class="pf-save">Save changes &check;</button>
+            </div>
+          </form>
+
+          {% if not user.is_employer %}
+          <!-- Worker Portfolio Section -->
+          <div class="pf-card">
+            <div class="pf-card-head">
+              <div class="pf-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+              <div><h2>Work portfolio</h2><p>Showcase completed projects so employers can see your craft.</p></div>
+            </div>
+            <div class="pf-card-body">
+              {% if portfolio_items %}
+              <div class="portfolio-grid mb-20">
+                {% for item in portfolio_items %}
+                <div class="portfolio-card">
+                  <div class="portfolio-thumb">
+                    {% if item.photo_url %}
+                    <img src="{{ item.photo_url }}" alt="{{ item.title }}">
+                    {% else %}
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    {% endif %}
+                  </div>
+                  <div class="portfolio-body">
+                    <h4>{{ item.title }}</h4>
+                    {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                    <div class="portfolio-foot">
+                      <span>{% if item.completed_on %}{{ item.completed_on|date:"M Y" }}{% else %}Completed{% endif %}</span>
+                      <form method="post" action="{% url 'home:delete_portfolio' item.pk %}" onsubmit="return confirm('Remove this portfolio item?');">
+                        {% csrf_token %}
+                        <button type="submit" style="color:var(--red-fg);font-weight:700;font-size:12px">Remove</button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              <form method="post" action="{% url 'home:add_portfolio' %}" style="border-top:1px solid var(--border);padding-top:16px">
+                {% csrf_token %}
+                <p class="section-label">Add a project</p>
+                <div class="pf-grid">
+                  {% include "home/_pf_field.html" with field=portfolio_form.title cls="pf-span-2" %}
+                  {% include "home/_pf_field.html" with field=portfolio_form.completed_on cls="" %}
+                  {% include "home/_pf_field.html" with field=portfolio_form.photo_url cls="pf-span-3" %}
+                  {% include "home/_pf_field.html" with field=portfolio_form.description cls="pf-span-3" %}
+                </div>
+                <div style="margin-top:14px">
+                  <button type="submit" class="btn btn-blue">+ Add to portfolio</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <aside class="pf-side">
+          <div class="pf-card">
+            <div class="pf-card-head">
+              <div class="pf-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+              <div><h2>Profile strength</h2><p>{{ completion }}% complete</p></div>
+            </div>
+            <div class="pf-card-body">
+              <div class="pf-meter"><span style="width:{{ completion }}%"></span></div>
+              <div class="pf-checklist">
+                {% for label, done in checklist %}
+                <div class="pf-check-item{% if done %} ok{% endif %}">
+                  <span class="pf-check-tick">{% if done %}&check;{% else %}&bull;{% endif %}</span>
+                  {{ label }}
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="pf-card">
+            <div class="pf-card-head">
+              <div class="pf-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+              <div><h2>Trust score</h2><p>{{ profile.trust_score }} / 5.0</p></div>
+            </div>
+            <div class="pf-card-body">
+              <div class="trust-score-big" style="font-size:36px">{{ profile.trust_score }}<small style="font-size:14px"> / 5.0</small></div>
+              <div class="trust-meter-bar"><span style="width:{{ trust_percent }}%"></span></div>
+              <p class="text-muted text-sm">Based on {{ profile.review_count }} review{{ profile.review_count|pluralize }}.</p>
+              <a class="btn btn-ghost mt-16" href="{% url 'home:trust' %}" style="width:100%;justify-content:center">See details &rarr;</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
 </div>
+<script>
+(function () {
+  var input = document.getElementById('photoInput');
+  var form = document.getElementById('photoForm');
+  if (!input || !form) return;
+  input.addEventListener('change', function () {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var img = new Image();
+    img.onload = function () {
+      var size = 320, canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      var side = Math.min(img.width, img.height);
+      canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          var dt = new DataTransfer();
+          dt.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+          input.files = dt.files;
+        }
+        form.submit();
+      }, 'image/jpeg', 0.85);
+    };
+    img.onerror = function () { form.submit(); };
+    img.src = URL.createObjectURL(file);
+  });
+})();
+</script>
 {% endblock %}

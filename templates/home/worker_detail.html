@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ worker_user.get_full_name }} | KugiHub{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  {% include "home/_sidebar.html" with active="my_jobs" %}
+
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Worker Profile</p>
+        <h1>{{ worker_user.get_full_name }}</h1>
+        <p class="header-subtitle">{{ worker_profile.headline|default:"Skilled Worker" }}</p>
+      </div>
+      <a class="btn btn-ghost" href="javascript:history.back()">&larr; Back</a>
+    </header>
+
+    <div class="page-body pf-page">
+      <div class="pf-hero">
+        <div class="pf-avatar-lg">{% include "home/_avatar_inner.html" with u=worker_user %}</div>
+        <div class="pf-hero-info">
+          <span class="pf-role-pill">{{ worker_profile.get_availability_display }}</span>
+          <h2>{{ worker_user.get_full_name }}</h2>
+          <p>{% if worker_user.city %}{{ worker_user.city }} &middot; {% endif %}{{ worker_profile.years_experience }} yr{{ worker_profile.years_experience|pluralize }} experience</p>
+          <p class="pf-hero-tagline">{{ worker_profile.headline|default:"Skilled worker on KugiHub" }}</p>
+        </div>
+        <div class="pf-hero-stats">
+          <div class="pf-stat-box">
+            <strong>{{ worker_profile.trust_score }}</strong>
+            <span>Trust &#9733;</span>
+          </div>
+          <div class="pf-stat-box">
+            <strong>{{ completed_jobs }}</strong>
+            <span>Completed</span>
+          </div>
+          <div class="pf-stat-box">
+            <strong>{{ worker_profile.review_count }}</strong>
+            <span>Reviews</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div style="display:grid;gap:18px">
+          <div class="card">
+            <div class="card-header"><h2>About</h2></div>
+            <div class="card-body">
+              {% if worker_profile.bio %}
+              <p class="job-detail-desc">{{ worker_profile.bio }}</p>
+              {% else %}
+              <p class="text-muted text-sm">No bio added yet.</p>
+              {% endif %}
+              <hr class="divider">
+              <p class="section-label">Skills</p>
+              <div class="job-skills">
+                {% for ws in worker_profile.worker_skills.all %}
+                <span class="job-skill-tag">{{ ws.skill.skill_name }}</span>
+                {% empty %}
+                <span class="text-muted text-sm">No skills listed</span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h2>Work portfolio</h2></div>
+            <div class="card-body">
+              {% if portfolio_items %}
+              <div class="portfolio-grid">
+                {% for item in portfolio_items %}
+                <div class="portfolio-card">
+                  <div class="portfolio-thumb">
+                    {% if item.photo_url %}
+                    <img src="{{ item.photo_url }}" alt="{{ item.title }}">
+                    {% else %}
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    {% endif %}
+                  </div>
+                  <div class="portfolio-body">
+                    <h4>{{ item.title }}</h4>
+                    {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                    <div class="portfolio-foot">
+                      <span>{% if item.completed_on %}{{ item.completed_on|date:"M Y" }}{% else %}Completed{% endif %}</span>
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              {% else %}
+              <p class="text-muted text-sm">No portfolio items uploaded yet.</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <aside class="dash-right">
+          <div class="card card-padded">
+            <p class="section-label">Trust Score</p>
+            <div class="trust-score-big">{{ worker_profile.trust_score }}<small> / 5.0</small></div>
+            <div class="trust-meter-bar"><span style="width:{{ trust_percent }}%"></span></div>
+            <p class="text-muted text-sm">Based on {{ worker_profile.review_count }} review{{ worker_profile.review_count|pluralize }}</p>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h2>Recent reviews</h2></div>
+            <div class="card-body">
+              {% for r in reviews|slice:":5" %}
+              <div class="review-item" style="padding:12px 0">
+                <div class="review-stars">
+                  {% for i in "12345" %}{% if forloop.counter <= r.rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}
+                </div>
+                <div class="review-job" style="font-size:13.5px">{{ r.job.title }}</div>
+                {% if r.comment %}<div class="quote-block">{{ r.comment }}</div>{% endif %}
+                <p class="review-meta">by {{ r.reviewer.get_full_name }}</p>
+              </div>
+              {% empty %}
+              <p class="text-muted text-sm">No reviews yet.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

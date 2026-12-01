@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import (EmployerProfile, Job, JobApplication, PortfolioItem,
+from .models import (EmployerProfile, Job, JobApplication, Message, PortfolioItem,
                      Review, Skill, User, WorkerProfile)
 
 
@@ -21,5 +21,5 @@ class UserAdmin(BaseUserAdmin):
     )
 
 
-for model in (WorkerProfile, EmployerProfile, Skill, Job, JobApplication, Review, PortfolioItem):
+for model in (WorkerProfile, EmployerProfile, Skill, Job, JobApplication, Review, PortfolioItem, Message):
     admin.site.register(model)

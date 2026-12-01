@@ -1,30 +1,65 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}Leave a review | KugiHub{% endblock %}
 {% block content %}
 <div class="dashboard-shell">
-    {% include 'home/_sidebar.html' with active='trust' %}
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div>
-                <p class="kicker dashboard-kicker">REVIEW</p>
-                <h1>Rate <strong>{{ reviewee.get_full_name }}.</strong></h1>
-                <p class="dashboard-subtitle">How was your experience with this {{ reviewee_role }} on "{{ job.title }}"?</p>
+  {% include "home/_sidebar.html" with active="trust" %}
+
+  <main class="dashboard-main">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <p class="header-eyebrow">Leave a Review</p>
+        <h1>Rate <strong>{{ reviewee.get_full_name }}.</strong></h1>
+        <p class="header-subtitle">Your honest review helps build trust across the platform.</p>
+      </div>
+      <a class="profile-chip" href="{% url "home:trust" %}">
+        <span class="profile-avatar">{% include "home/_avatar_inner.html" with u=user %}</span>
+        <span><strong>{{ user.get_full_name }}</strong><small>Back to trust score</small></span>
+      </a>
+    </header>
+
+    <div class="page-body review-layout">
+
+      <!-- Job banner -->
+      <div class="review-job-banner">
+        <strong>{{ job.title }}</strong>
+        You are reviewing the {{ reviewee_role }} for this completed job.
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Your review</h2></div>
+        <div class="card-body">
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+
+            <div class="field-group mb-20">
+              <label class="field-label">{{ form.rating.label }}</label>
+              <div class="rating-row">
+                {% for radio in form.rating %}
+                <label class="rating-label">
+                  {{ radio.tag }} {{ radio.choice_label }}
+                </label>
+                {% endfor %}
+              </div>
+              {% for e in form.rating.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
             </div>
-            <a class="profile-chip" href="{% url 'home:trust' %}"><span class="profile-avatar">{{ initial }}</span><span><strong>{{ user.get_full_name }}</strong><small>Skip for now</small></span></a>
-        </header>
-        <div class="ui-wrap ui-narrow">
-            <form method="post" class="post-card ui-form" novalidate>
-                {% csrf_token %}
-                {% if form.non_field_errors %}<p class="form-error">{{ form.non_field_errors.0 }}</p>{% endif %}
-                <div class="post-grid">
-                    {% for field in form %}{% include 'home/_field.html' with field=field %}{% endfor %}
-                </div>
-                <div class="ui-actions">
-                    <button type="submit" class="button-primary">Submit review <span>★</span></button>
-                    <a class="ui-btn ui-btn-ghost" href="{% url 'home:trust' %}">Cancel</a>
-                </div>
-            </form>
+
+            <div class="field-group mb-20">
+              <label class="field-label" for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+              <textarea name="comment" id="{{ form.comment.id_for_label }}"
+                        rows="4" class="textarea-input" maxlength="500"
+                        placeholder="Share what it was like working with {{ reviewee.get_full_name }}...">{{ form.comment.value|default:"" }}</textarea>
+              {% for e in form.comment.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+            </div>
+
+            <div class="item-actions">
+              <button type="submit" class="btn btn-blue" style="padding:12px 28px">Submit review ?</button>
+              <a class="btn btn-ghost" href="{% url "home:trust" %}">Cancel</a>
+            </div>
+          </form>
         </div>
-    </main>
+      </div>
+    </div>
+  </main>
 </div>
 {% endblock %}
